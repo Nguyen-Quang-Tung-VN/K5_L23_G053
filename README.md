@@ -15,6 +15,7 @@ fine-tune trên *ảnh chọn ngẫu nhiên* không? Nên dùng 100% edge case h
 | Mọi thành viên | [docs/11_quy_trinh_lam_viec_nhom.md](docs/11_quy_trinh_lam_viec_nhom.md) — **quy trình làm việc**: Git, Drive, Colab, nhịp ngày |
 | Hiểu phương pháp | [docs/05_vong_lap_pipeline.md](docs/05_vong_lap_pipeline.md) — quy trình kỹ thuật (vòng lặp) |
 | Chạy trên Colab | [notebooks/colab_runner.ipynb](notebooks/colab_runner.ipynb) |
+| Tải nhãn BDD mới nhất (det_20) | [notebooks/download_bdd100k.ipynb](notebooks/download_bdd100k.ipynb) — chạy 1 lần trước khi chia dữ liệu |
 
 Dữ liệu gốc BDD100K: thư mục Drive `BDD100K` (link gửi qua nhóm chat, không để trong repo). Kết quả chung: thư mục Drive `K5_L23_G053_shared`.
 
@@ -55,7 +56,8 @@ build_phase_01/
 ├── demo/
 │   └── app.py                 (Gradio: so sánh baseline vs fine-tuned, bảng kết quả, ảnh hard)
 ├── notebooks/
-│   └── colab_runner.ipynb     (chạy trên Colab Pro)
+│   ├── colab_runner.ipynb     (chạy trên Colab Pro)
+│   └── download_bdd100k.ipynb (tải nhãn Detection 2020 mới nhất về Drive)
 ├── tests/
 │   ├── make_synthetic_bdd.py  (tạo BDD giả nhỏ để thử pipeline không cần GPU)
 │   └── smoke_test.py          (kiểm tra toàn pipeline trên dữ liệu giả)
