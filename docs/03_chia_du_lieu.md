@@ -33,7 +33,7 @@ với BDD gốc. Code: `pipeline/prepare_data.py`. Kiểm tra: `data/work/meta/s
   (đã có nhãn) → không tốn thêm. Đưa điểm này vào báo cáo.
 
 ## Lấy BDD100K
-- Nhóm đã có sẵn trên Drive (thư mục `BDD100K`, link trong `docs/00`): `bdd100k_images_100k.zip` (5,28 GB)
+- Nhóm đã có sẵn trên Drive (thư mục `BDD100K`, link gửi qua nhóm chat): `bdd100k_images_100k.zip` (5,28 GB)
   và `bdd100k_labels.zip` (180,9 MB). `bdd100k_drivable_maps.zip` không dùng.
 - Giải nén cả hai vào một thư mục rồi đặt `BDD_ROOT` = thư mục đó (notebook dùng `/content/raw`).
 - `prepare_data` **tự tìm** ảnh (`images/100k/{train,val}`) và nhãn ở 1 trong 3 định dạng BDD:

@@ -10,7 +10,7 @@
 - [ ] Kiểm tra repo **Private** nếu muốn giữ kín link dữ liệu trong docs (xem lưu ý cuối trang).
 
 ## Bước 2 — Google Drive (15 phút)
-- [ ] Dữ liệu gốc BDD100K (đã có): (link gửi qua nhóm chat, không ghi vào repo)
+- [ ] Dữ liệu gốc BDD100K (đã có, thư mục Drive `BDD100K` của nhóm trưởng — link chỉ gửi qua nhóm chat, không ghi vào repo)
       gồm `bdd100k_images_100k.zip` (5,28 GB), `bdd100k_labels.zip` (180,9 MB), `bdd100k_drivable_maps.zip` (không dùng).
       Chia sẻ cho 4 thành viên (Người xem).
 - [ ] Tạo thư mục nhóm **K5_L23_G053_shared** trên Drive của cậu, chia sẻ quyền **Người chỉnh sửa** cho 4 người:
@@ -31,6 +31,7 @@ K5_L23_G053_shared/
 
 ## Bước 4 — Kênh liên lạc + nhịp làm việc (5 phút)
 - [ ] Tạo nhóm chat (Zalo/Messenger/Discord). Ghim: link repo, link 2 thư mục Drive, link tài liệu kế hoạch.
+      Link Drive chỉ nằm trong nhóm chat — **không** commit vào repo (repo đang Public).
 - [ ] Chốt giờ: **standup 9:00** (15 phút) và **sync 21:00** (cập nhật số liệu vào `docs/07_nhat_ky_thi_nghiem.md`).
 - [ ] Quy tắc: kẹt quá 30 phút → báo nhóm ngay.
 
@@ -57,6 +58,6 @@ Ngày 1 mọi việc phụ thuộc `work.zip`. Nếu nhóm trưởng tạo trư�
 - Giữ phạm vi: ngày 6–7 **không thêm thí nghiệm mới**.
 
 ## Lưu ý
-- Link Drive dữ liệu nằm trong repo (docs + notebook). Nếu repo **Public**, ai cũng thấy link →
-  để repo Private, hoặc chỉ chia sẻ thư mục Drive cho đúng 4 thành viên. Giấy phép BDD100K không cho phát tán lại dữ liệu.
+- Repo đang **Public**: không commit link Drive, dữ liệu, hay thông tin cá nhân. Chia sẻ thư mục Drive
+  cho đúng 4 thành viên thay vì "bất kỳ ai có link". Giấy phép BDD100K không cho phát tán lại dữ liệu.
 - Tài liệu kế hoạch trên Claude đang ở chế độ riêng tư: bấm **Share** trên trang đó để chia sẻ cho nhóm.

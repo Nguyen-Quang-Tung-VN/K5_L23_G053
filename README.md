@@ -16,7 +16,7 @@ fine-tune trên *ảnh chọn ngẫu nhiên* không? Nên dùng 100% edge case h
 | Hiểu phương pháp | [docs/05_vong_lap_pipeline.md](docs/05_vong_lap_pipeline.md) — quy trình kỹ thuật (vòng lặp) |
 | Chạy trên Colab | [notebooks/colab_runner.ipynb](notebooks/colab_runner.ipynb) |
 
-Dữ liệu gốc BDD100K: thư mục Drive `BDD100K` (link trong `docs/00`). Kết quả chung: thư mục Drive `K5_L23_G053_shared`.
+Dữ liệu gốc BDD100K: thư mục Drive `BDD100K` (link gửi qua nhóm chat, không để trong repo). Kết quả chung: thư mục Drive `K5_L23_G053_shared`.
 
 ## Cấu trúc thư mục
 
