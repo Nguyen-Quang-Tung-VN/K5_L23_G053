@@ -1,0 +1,111 @@
+"""End-to-end smoke test on synthetic data with a FAKE model (no GPU, no download, ~1 min).
+
+Covers: prepare_data -> mine -> build_mix -> review -> evaluate (baseline + E1..E4) -> winner -> figures.
+The fake model misses more objects at night and on rare classes, so the miner should pick more
+night / rare images than the pool average — the test asserts that.
+
+Usage:  python tests/smoke_test.py [--keep DIR]
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+
+def fake_preds(images: pd.DataFrame, boxes: pd.DataFrame, cfg, quality: float, seed: int) -> pd.DataFrame:
+    """Simulated detector: miss rate grows at night / for rare & small objects; adds jitter and false positives."""
+    rng = np.random.default_rng(seed)
+    names = cfg["classes"]
+    rare = {names.index(c) for c in cfg["rare_classes"]}
+    night = set(images.loc[images["timeofday"] == "night", "name"])
+    b = boxes[boxes["name"].isin(set(images["name"]))].reset_index(drop=True)
+    p_miss = 0.15 + 0.35 * b["name"].isin(night) + 0.30 * b["cls"].isin(rare) + 0.15 * (b["area"] < 1024)
+    p_miss = np.clip(p_miss * (1 - quality), 0, 0.95)
+    keep = rng.random(len(b)) > p_miss
+    k = b[keep].copy()
+    jit = rng.normal(0, 0.06 * (1 - quality / 2), (len(k), 4)) * np.c_[k.x2 - k.x1, k.y2 - k.y1, k.x2 - k.x1, k.y2 - k.y1]
+    k[["x1", "y1", "x2", "y2"]] = k[["x1", "y1", "x2", "y2"]].to_numpy() + jit
+    k["conf"] = rng.uniform(0.35, 0.99, len(k))
+    swap = rng.random(len(k)) < 0.05
+    k.loc[swap, "cls"] = rng.integers(0, len(names), swap.sum())
+    n_fp = int(len(images) * 2 * (1 - quality))
+    fp = pd.DataFrame({"name": rng.choice(images["name"], n_fp), "cls": rng.integers(0, len(names), n_fp),
+                       "conf": rng.uniform(0.05, 0.8, n_fp)})
+    x, y = rng.uniform(0, 1100, n_fp), rng.uniform(0, 600, n_fp)
+    fp["x1"], fp["y1"], fp["x2"], fp["y2"] = x, y, x + rng.uniform(10, 150, n_fp), y + rng.uniform(10, 100, n_fp)
+    return pd.concat([k[["name", "cls", "conf", "x1", "y1", "x2", "y2"]], fp], ignore_index=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--keep", help="write everything to this dir and keep it")
+    a = ap.parse_args()
+    tmp = Path(a.keep) if a.keep else Path(tempfile.mkdtemp(prefix="hem_smoke_"))
+    os.environ.update({"BDD_ROOT": str(tmp / "bdd100k"), "WORK_DIR": str(tmp / "work"), "RUNS_DIR": str(tmp / "runs")})
+    subprocess.run([sys.executable, str(ROOT / "tests" / "make_synthetic_bdd.py"), str(tmp / "bdd100k")], check=True)
+
+    from pipeline import build_mix, evaluate, mine, prepare_data, review
+    from pipeline.common import Paths, load_config, load_split
+    import run_round
+
+    cfg = load_config()
+    cfg["split"].update({"n_base": 120, "n_pool": 200, "n_dev": 30, "n_test": None, "link_mode": "copy"})
+    cfg["experiments"] = {"E1_random": {"source": "random", "n_new": 40, "n_easy": 0},
+                          "E2_hard100": {"source": "hard", "n_new": 40, "n_easy": 0},
+                          "E3_mix70": {"source": "hard", "n_new": 28, "n_easy": 12},
+                          "E4_mix50": {"source": "hard", "n_new": 20, "n_easy": 20}}
+    cfg["mining"]["review_top_n"] = 8
+    paths = Paths(cfg)
+
+    prepare_data.run(cfg, overwrite=True)
+    pool_img, pool_box = load_split(paths, "pool")
+    scores = mine.run(cfg, 1, preds=fake_preds(pool_img, pool_box, cfg, 0.0, 1))
+    for e in cfg["experiments"]:
+        build_mix.build(cfg, 1, e, scores)
+    review.render(cfg, 1)
+
+    test_img, test_box = load_split(paths, "test")
+    evaluate.run(cfg, "fake_baseline.pt", 0, "baseline", preds=fake_preds(test_img, test_box, cfg, 0.0, 2))
+    for i, (e, q) in enumerate({"E1_random": .15, "E2_hard100": .25, "E3_mix70": .35, "E4_mix50": .3}.items()):
+        evaluate.run(cfg, f"fake_{e}.pt", 1, e, preds=fake_preds(test_img, test_box, cfg, q, 10 + i))
+    w = run_round.pick_winner(cfg, paths, 1)
+
+    # ---- assertions
+    top = scores.head(40)
+    assert top["timeofday"].eq("night").mean() > scores["timeofday"].eq("night").mean(), "miner should favour night"
+    assert top["has_rare"].mean() >= scores["has_rare"].mean(), "miner should favour rare classes"
+    res = pd.read_csv(paths.results_csv)
+    assert set(res["exp"]) == {"baseline", "E1_random", "E2_hard100", "E3_mix70", "E4_mix50"}
+    assert {"all", "test_hard", "night"} <= set(res["slice"])
+    assert w["exp"] == "E3_mix70", w
+    for f in ["mining/hard_scores.csv", "mining/review/review_sheet.csv", "E3_mix70/train.txt",
+              "E3_mix70/data.yaml", "E3_mix70/selection_summary.csv"]:
+        assert (paths.round_dir(1) / f).exists(), f
+    assert (paths.runs / "baseline" / "eval" / "edge_case_impact.csv").exists()
+    n_train = len((paths.round_dir(1) / "E3_mix70" / "train.txt").read_text().split())
+    assert n_train == 40 and all(Path(p).exists() for p in (paths.round_dir(1) / "E3_mix70" / "train.txt").read_text().split())
+
+    fig_dir = tmp / "figures"
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "make_figures.py"), "--out", str(fig_dir)], check=True)
+    figs = sorted(p.name for p in fig_dir.glob("*.png"))
+    assert len(figs) == 5, figs
+
+    print(f"\nSMOKE TEST PASSED  ({tmp})")
+    print(f"night share: pool={scores['timeofday'].eq('night').mean():.2f}  top-40={top['timeofday'].eq('night').mean():.2f}")
+    if not a.keep:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()

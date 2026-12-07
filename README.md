@@ -1,0 +1,106 @@
+# Hard Example Fine-Tuning — BDD100K — Object Detection
+
+> **Đề tài:** Chỉ fine-tune trên các edge case mà model hiện tại làm sai.
+> **Chủ đề gốc:** Model Training · **Dataset:** BDD100K · **Task:** Object Detection
+> **Bối cảnh:** Build phase chương trình thực tập — 7 ngày — nhóm 5 người — Colab Pro — YOLO26.
+
+**Câu hỏi nghiên cứu:** Với cùng ngân sách K ảnh mới, fine-tune trên *ảnh model làm sai* có tốt hơn
+fine-tune trên *ảnh chọn ngẫu nhiên* không? Nên dùng 100% edge case hay trộn với ảnh dễ?
+
+## Bắt đầu ở đây
+| Bạn là | Đọc |
+|---|---|
+| Nhóm trưởng | [docs/00_nhom_truong_chuan_bi.md](docs/00_nhom_truong_chuan_bi.md) — việc cần làm trước ngày 1 |
+| Mọi thành viên | [docs/10_phan_cong_cong_viec.md](docs/10_phan_cong_cong_viec.md) — **bảng phân công**, việc từng ngày |
+| Mọi thành viên | [docs/11_quy_trinh_lam_viec_nhom.md](docs/11_quy_trinh_lam_viec_nhom.md) — **quy trình làm việc**: Git, Drive, Colab, nhịp ngày |
+| Hiểu phương pháp | [docs/05_vong_lap_pipeline.md](docs/05_vong_lap_pipeline.md) — quy trình kỹ thuật (vòng lặp) |
+| Chạy trên Colab | [notebooks/colab_runner.ipynb](notebooks/colab_runner.ipynb) |
+
+Dữ liệu gốc BDD100K: thư mục Drive `BDD100K` (link trong `docs/00`). Kết quả chung: thư mục Drive `K5_L23_G053_shared`.
+
+## Cấu trúc thư mục
+
+```
+build_phase_01/
+├── README.md                  ← bạn đang đọc
+├── requirements.txt
+├── configs/
+│   └── project.yaml           ← cấu hình DUY NHẤT (split, mining, fine-tune, thí nghiệm, vòng)
+├── docs/                      ← toàn bộ thông tin dự án
+│   ├── 00_nhom_truong_chuan_bi.md
+│   ├── 01_de_tai_va_muc_tieu.md
+│   ├── 02_edge_cases.md
+│   ├── 03_chia_du_lieu.md
+│   ├── 04_phuong_phap_finetune.md
+│   ├── 05_vong_lap_pipeline.md
+│   ├── 06_ke_hoach_7_ngay.md
+│   ├── 07_nhat_ky_thi_nghiem.md   ← ghi kết quả mỗi ngày
+│   ├── 08_ung_dung_thuc_te.md
+│   ├── 09_rui_ro_va_luu_y.md
+│   ├── 10_phan_cong_cong_viec.md
+│   └── 11_quy_trinh_lam_viec_nhom.md
+├── pipeline/                  ← code lõi, mỗi file = 1 bước
+│   ├── common.py              (config, đường dẫn, predict, lát cắt, gom kết quả)
+│   ├── prepare_data.py        (BDD JSON → YOLO, chia 4 bộ phân tầng, metadata)
+│   ├── train_baseline.py      (train YOLO26 trên D_base)
+│   ├── matching.py            (ghép pred↔GT: TP / FN / FP / nhầm class / box lệch)
+│   ├── mine.py                (đào hard example → hard_scores.csv)
+│   ├── build_mix.py           (tạo tập fine-tune cho từng thí nghiệm E1..E4)
+│   ├── review.py              (render ảnh top-hard để kiểm tra nhãn nhiễu)
+│   ├── finetune.py            (fine-tune từ model trước)
+│   └── evaluate.py            (COCO mAP tổng + theo lát cắt + theo class + edge-case impact)
+├── run_round.py               ← 1 lệnh = 1 vòng: mine → build → review → train → eval → winner
+├── scripts/
+│   └── make_figures.py        (biểu đồ cho báo cáo/slide)
+├── demo/
+│   └── app.py                 (Gradio: so sánh baseline vs fine-tuned, bảng kết quả, ảnh hard)
+├── notebooks/
+│   └── colab_runner.ipynb     (chạy trên Colab Pro)
+├── tests/
+│   ├── make_synthetic_bdd.py  (tạo BDD giả nhỏ để thử pipeline không cần GPU)
+│   └── smoke_test.py          (kiểm tra toàn pipeline trên dữ liệu giả)
+├── data/                      (không commit) raw/ = BDD100K gốc, work/ = dataset YOLO đã chia
+├── runs/                      (không commit) baseline/, round_1/, round_2/, results.csv
+└── reports/figures/           (biểu đồ xuất ra)
+```
+
+## Chạy nhanh
+
+```bash
+pip install -r requirements.txt
+
+# 0. Kiểm tra pipeline trên dữ liệu giả (không cần GPU, ~1 phút)
+python tests/smoke_test.py
+
+# 1. Chuẩn bị dữ liệu (đặt BDD100K vào data/raw/bdd100k hoặc đặt biến BDD_ROOT)
+python -m pipeline.prepare_data
+
+# 2. Baseline + phân tích edge case
+python -m pipeline.train_baseline
+python -m pipeline.evaluate --weights runs/baseline/train/weights/best.pt --round 0 --exp baseline
+
+# 3. Vòng 1 (có thể chia --exp cho 5 tài khoản Colab chạy song song)
+python run_round.py --round 1 --steps mine,build,review
+python run_round.py --round 1 --steps train,eval --exp E3_mix70
+python run_round.py --round 1 --steps winner
+
+# 4. Vòng 2: khởi tạo từ model thắng vòng 1, đào tiếp trên phần pool còn lại
+python run_round.py --round 2
+
+# 5. Biểu đồ + demo
+python scripts/make_figures.py
+python demo/app.py
+```
+
+## Kết quả đầu ra chính
+
+| File | Nội dung |
+|---|---|
+| `data/work/meta/split_summary.csv` | Phân phối 4 bộ dữ liệu (chứng minh chia phân tầng) |
+| `runs/baseline/eval/edge_case_impact.csv` | **Edge case nào ăn điểm nhiều nhất** |
+| `runs/round_r/mining/hard_scores.csv` | Điểm khó từng ảnh trong pool |
+| `runs/round_r/<exp>/selection_summary.csv` | Thành phần tập được chọn so với pool |
+| `runs/results.csv` | Bảng tổng mọi thí nghiệm × mọi lát cắt × mọi class |
+| `reports/figures/*.png` | Biểu đồ cho slide |
+
+Đọc `docs/` theo thứ tự 01 → 09 để nắm toàn bộ dự án.
