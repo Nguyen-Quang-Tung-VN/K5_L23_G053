@@ -10,7 +10,8 @@
 | **D_test** | BDD val chính thức | 10.000 (toàn bộ) | Chấm điểm cuối — **không bao giờ đào trên tập này** |
 | D_test_hard | Tập con D_test | ~50–60% | night ∪ rain_snow ∪ has_rare — lọc theo **metadata** |
 
-Tổng ~42k ảnh (~2.5 GB). Ba bộ đầu lấy **phân tầng theo timeofday × weather** để cùng phân phối
+Tổng ~42k ảnh (~2.5 GB). Số liệu thật sau khi chạy: `data/work/meta/data_selection_report.md`
+(bản lưu trong repo: `docs/03b_chon_du_lieu_va_ly_do.md`, tạo bằng `prepare_data --export-doc`). Ba bộ đầu lấy **phân tầng theo timeofday × weather** để cùng phân phối
 với BDD gốc. Code: `pipeline/prepare_data.py`. Kiểm tra: `data/work/meta/split_summary.csv`.
 
 ## Vì sao những con số này

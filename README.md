@@ -100,6 +100,7 @@ python demo/app.py
 | File | Nội dung |
 |---|---|
 | `data/work/meta/split_summary.csv` | Phân phối 4 bộ dữ liệu (chứng minh chia phân tầng) |
+| `data/work/meta/data_selection_report.md` | Báo cáo chọn/chia dữ liệu + lý do, số liệu thật (`--export-doc` → `docs/03b_chon_du_lieu_va_ly_do.md`) |
 | `runs/baseline/eval/edge_case_impact.csv` | **Edge case nào ăn điểm nhiều nhất** |
 | `runs/round_r/mining/hard_scores.csv` | Điểm khó từng ảnh trong pool |
 | `runs/round_r/<exp>/selection_summary.csv` | Thành phần tập được chọn so với pool |

@@ -6,16 +6,16 @@
 ## Vai trò
 | Người | Vai | Sở hữu file |
 |---|---|---|
-| P1 | Dữ liệu | `prepare_data.py`, `split_summary.csv`, kiểm tra nhãn nhiễu |
-| P2 | Train | `train_baseline.py`, `finetune.py`, quản lý Colab/compute |
-| P3 | Mining & phân tích | `matching.py`, `mine.py`, `review.py`, `edge_case_impact.csv` |
-| P4 | Thí nghiệm & đánh giá | `build_mix.py`, `evaluate.py`, `run_round.py`, `results.csv` |
-| P5 | Demo & báo cáo | `demo/app.py`, `scripts/make_figures.py`, slide |
+| P1 — Học | Dữ liệu (kiểm tra) | kiểm tra `split_summary.csv`, `data_selection_report.md`, nhãn nhiễu |
+| P2 — Hưng | Train | `train_baseline.py`, `finetune.py`, quản lý Colab/compute |
+| P3 — Thế Anh | Mining & phân tích | `matching.py`, `mine.py`, `review.py`, `edge_case_impact.csv` |
+| P4 — Tùng (nhóm trưởng) | Chia dữ liệu + Thí nghiệm & đánh giá | `prepare_data.py`, `build_mix.py`, `evaluate.py`, `run_round.py`, `results.csv` |
+| P5 — A Tuấn | Demo & báo cáo | `demo/app.py`, `scripts/make_figures.py`, slide |
 
 ## Lịch
 | Ngày | P1 | P2 | P3 | P4 | P5 |
 |---|---|---|---|---|---|
-| 1 | Tải BDD, `prepare_data`, zip `data/work` lên Drive | Bắt đầu train baseline | Chạy `smoke_test`, đọc kỹ `mine.py` | Đọc kỹ `evaluate.py` | Dựng khung demo |
+| 1 | Cùng P4 kiểm tra `data_selection_report.md` | Bắt đầu train baseline | Chạy `smoke_test`, đọc kỹ `mine.py` | `prepare_data` + báo cáo chọn dữ liệu, zip `work.zip` lên Drive; đọc `evaluate.py` | Dựng khung demo |
 | 2 | Kiểm tra `split_summary` | Baseline xong → `evaluate --round 0` | Đọc `edge_case_impact`, chốt edge case (doc 02) | Mine + build vòng 1 | Biểu đồ phân tích baseline |
 | 3 | Train **E0** + review top-200 nhãn nhiễu | Train **E1** | Train **E2** → **E5** | Train **E3** | Train **E4** |
 | 4 | Cả nhóm: eval, `winner`, `significance` (CI 95%), chốt cấu hình | | | | |
@@ -26,7 +26,7 @@
 ## Mẹo Colab Pro
 - Code + `runs/` để trên **Drive chung** (bền, cả nhóm thấy). Dữ liệu để **local** `/content/work`
   (Drive I/O chậm gấp nhiều lần). Đặt `WORK_DIR=/content/work`, `RUNS_DIR=/content/drive/.../runs`.
-- P1 chạy `prepare_data` với `link_mode: copy` một lần → zip `data/work` → để trên Drive.
+- P4 chạy `prepare_data` với `link_mode: copy` một lần → zip `data/work` → để trên Drive.
   Người khác chỉ cần copy + giải nén vào `/content/work` (cùng đường dẫn → file `data.yaml` dùng chung được).
 - Colab ngắt kết nối: `python -m pipeline.train_baseline --resume` / `run_round.py ... --resume`.
 - Ưu tiên GPU A100/L4. T4 → giảm `batch` xuống 16.

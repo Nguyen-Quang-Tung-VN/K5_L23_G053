@@ -10,6 +10,7 @@ Usage:  python tests/smoke_test.py [--keep DIR]
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -71,6 +72,12 @@ def main():
     cfg["mining"]["review_top_n"] = 8
     paths = Paths(cfg)
 
+    # a labelled frame with no image file: dropped before sampling (split unchanged), counted in the report
+    det_train = tmp / "bdd100k" / "labels" / "det_20" / "det_train.json"
+    frames = json.loads(det_train.read_text())
+    frames.append({"name": "ghost_00000.jpg", "attributes": {"timeofday": "daytime", "weather": "clear"},
+                   "labels": [{"category": "car", "box2d": {"x1": 10, "y1": 10, "x2": 200, "y2": 150}}]})
+    det_train.write_text(json.dumps(frames))
     prepare_data.run(cfg, overwrite=True)
     pool_img, pool_box = load_split(paths, "pool")
     scores = mine.run(cfg, 1, preds=fake_preds(pool_img, pool_box, cfg, 0.0, 1))
@@ -118,6 +125,13 @@ def main():
               "E3_mix70/data.yaml", "E3_mix70/selection_summary.csv"]:
         assert (paths.round_dir(1) / f).exists(), f
     assert (paths.runs / "baseline" / "eval" / "edge_case_impact.csv").exists()
+    report = (paths.meta / "data_selection_report.md").read_text(encoding="utf-8")
+    for section in ["## 1. Nguồn dữ liệu và tiền xử lý", "## 2. Giao thức chia 4 bộ",
+                    "## 3. Lý do chọn số lượng và định nghĩa lát cắt", "## 4. Kiểm chứng phân phối",
+                    "Detection 2020", "`other vehicle`", "Tổng trùng = **0**", "D_test_hard", "Số box theo class"]:
+        assert section in report, f"report missing: {section}"
+    assert "| Không có file ảnh trên đĩa → bỏ | 1 | 0 |" in report, "missing-image count wrong"
+    assert not (ROOT / "docs" / "03b_chon_du_lieu_va_ly_do.md").exists() or "--export-doc" in sys.argv,         "smoke test must not write into docs/"
     n_train = len((paths.round_dir(1) / "E3_mix70" / "train.txt").read_text().split())
     assert n_train == 40 and all(Path(p).exists() for p in (paths.round_dir(1) / "E3_mix70" / "train.txt").read_text().split())
 

@@ -18,7 +18,7 @@
 - [ ] Tạo thư mục nhóm **K5_L23_G053_shared** trên Drive của cậu, chia sẻ quyền **Người chỉnh sửa** cho 4 người:
 ```
 K5_L23_G053_shared/
-├── data/       ← work.zip (dữ liệu đã chia, P1 tạo)
+├── data/       ← work.zip (dữ liệu đã chia, P4 tạo)
 ├── runs/       ← model + kết quả mọi thí nghiệm (pipeline tự ghi)
 ├── figures/    ← biểu đồ
 └── slides/     ← slide + video demo
@@ -41,7 +41,8 @@ K5_L23_G053_shared/
 Ngày 1 mọi việc phụ thuộc `work.zip`. Nếu nhóm trưởng tạo trước, sáng mai P2 train baseline được luôn.
 - [ ] Mở `notebooks/colab_runner.ipynb` trên Colab (File → Open → GitHub → dán link repo).
 - [ ] Chạy ô setup → ô 0 (smoke test) → ô 1 (giải nén + `prepare_data` + zip). ~30 phút.
-- [ ] Mở `split_summary.csv` kiểm tra: base 10.000 / pool 20.000 / dev 2.000 / test ~10.000; tỷ lệ night ~40% ở mọi bộ.
+- [ ] Đọc `data_selection_report.md` (ô 1 hiển thị sẵn): base 10.000 / pool 20.000 / dev 2.000 / test ~10.000; tỷ lệ night ~40% ở mọi bộ; tổng trùng = 0; nhãn là `det_20`.
+- [ ] Tải `K5_L23_G053_shared/data/03b_chon_du_lieu_va_ly_do.md` về, commit vào `docs/` (bản báo cáo dùng cho thuyết trình).
 - [ ] Nếu báo lỗi không tìm thấy nhãn: chạy `!find /content/raw -maxdepth 4 -type d` và gửi kết quả vào nhóm
       (code tự nhận 3 định dạng nhãn BDD: `det_20`, `bdd100k_labels_images_*.json`, `labels/100k/{train,val}/*.json`).
 
@@ -62,4 +63,3 @@ Ngày 1 mọi việc phụ thuộc `work.zip`. Nếu nhóm trưởng tạo trư�
 ## Lưu ý
 - Repo đang **Public**: không commit link Drive, dữ liệu, hay thông tin cá nhân. Chia sẻ thư mục Drive
   cho đúng 4 thành viên thay vì "bất kỳ ai có link". Giấy phép BDD100K không cho phát tán lại dữ liệu.
-- Tài liệu kế hoạch trên Claude đang ở chế độ riêng tư: bấm **Share** trên trang đó để chia sẻ cho nhóm.
