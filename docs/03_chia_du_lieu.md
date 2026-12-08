@@ -12,7 +12,8 @@
 
 Tổng ~42k ảnh (~2.5 GB). Số liệu thật sau khi chạy: `data/work/meta/data_selection_report.md`
 (bản lưu trong repo: `docs/03b_chon_du_lieu_va_ly_do.md`, tạo bằng `prepare_data --export-doc`). Ba bộ đầu lấy **phân tầng theo timeofday × weather** để cùng phân phối
-với BDD gốc. Code: `pipeline/prepare_data.py`. Kiểm tra: `data/work/meta/split_summary.csv`.
+với BDD gốc. Code: `pipeline/prepare_data.py`. Kiểm tra: `data/work/meta/split_summary.csv` và
+`python -m pipeline.verify_data` (số lượng, ảnh hỏng, nhãn YOLO, trùng ảnh, lưới `meta/sample_boxes_check.jpg`).
 
 ## Vì sao những con số này
 - **D_base = 10k:** đủ để YOLO26s ra baseline tử tế nhưng **chưa bão hoà** → còn nhiều lỗi để đào.

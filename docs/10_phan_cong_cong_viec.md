@@ -15,7 +15,7 @@
 ## Mốc của cả nhóm
 | Mốc | Hạn | Người chịu trách nhiệm | Xong khi |
 |---|---|---|---|
-| M1 Dữ liệu sẵn sàng | Ngày 1, 12:00 | P4 (Tùng) | `work.zip` trên Drive nhóm, `split_summary.csv` đúng số lượng, `data_selection_report.md` (tổng trùng = 0) |
+| M1 Dữ liệu sẵn sàng | Ngày 1, 12:00 | P4 (Tùng) | `verify_data` in `VERIFY PASSED`, `work.zip` trên Drive nhóm, `split_summary.csv` đúng số lượng, `data_selection_report.md` (tổng trùng = 0), `sample_boxes_check.jpg` |
 | M2 Baseline + edge case | Ngày 2, 21:00 | P2 + P3 | `runs/baseline/eval/edge_case_impact.csv` có, top-3 edge case ghi vào `docs/02` |
 | M3 Vòng 1 xong | Ngày 4, 18:00 | P4 | 6 thí nghiệm (E0–E5) có trong `results.csv`, `round_1/winner.json`, `round_1/significance/bootstrap_ci.md` |
 | M4 Vòng 2 xong | Ngày 5, 21:00 | P4 | `round_2/winner.json`, biểu đồ `05_rounds.png` |
@@ -25,10 +25,10 @@
 ## Việc từng ngày
 
 ### Ngày 1 — Dữ liệu + baseline bắt đầu
-- [ ] **Cả nhóm:** họp khởi động 9:00; mở notebook, chạy ô setup + `smoke_test` (phải in `SMOKE TEST PASSED`).
-- [ ] **P4 (Tùng):** giải nén BDD, `prepare_data --link-mode copy --export-doc`, zip `work.zip` lên Drive nhóm, lưu `data_selection_report.md` và commit `docs/03b_chon_du_lieu_va_ly_do.md`. *Xong khi:* M1.
+- [ ] **Cả nhóm:** họp khởi động 9:00; mở notebook của vai mình, chạy ô Setup rồi `!python tests/smoke_test.py` (phải in `SMOKE TEST PASSED`).
+- [ ] **P4 (Tùng):** chạy `notebooks/01_prepare_and_verify_data.ipynb`: giải nén BDD, `prepare_data --link-mode copy --export-doc`, `verify_data` (PASSED), zip `work.zip` lên Drive nhóm, commit `docs/03b_chon_du_lieu_va_ly_do.md`, gửi checklist M1 cho Hưng. *Xong khi:* M1.
 - [ ] **P1 (Học):** cùng P4 đọc `data_selection_report.md`: số ảnh 4 bộ, tỷ lệ night giữa các bộ lệch < 1 điểm %, tổng trùng = 0, nhãn đọc được là `det_20`. *Xong khi:* xác nhận trong nhóm chat.
-- [ ] **P2:** ngay khi có M1 → `train_baseline` (60 epoch). Theo dõi, `--resume` nếu ngắt. *Xong khi:* training đang chạy ổn.
+- [ ] **P2:** ngay khi có M1 → `notebooks/02_train_baseline.ipynb` theo `docs/handoff_p2_hung.md` (60 epoch). Theo dõi, `--resume` nếu ngắt. *Xong khi:* training đang chạy ổn.
 - [ ] **P3:** đọc kỹ `matching.py`, `mine.py`; thử `review.py` trên kết quả smoke test. *Xong khi:* giải thích được công thức `hard_score` cho nhóm.
 - [ ] **P4 (Tùng):** sau M1 đọc kỹ `evaluate.py`, `run_round.py`; chuẩn bị bảng `docs/07`. *Xong khi:* chạy được `evaluate` trên dữ liệu giả.
 - [ ] **P5:** dựng khung demo (`demo/app.py --share`), khung slide (mở đầu, ứng dụng thực tế `docs/08`). *Xong khi:* link demo mở được.
@@ -36,7 +36,7 @@
 ### Ngày 2 — Phân tích baseline, chuẩn bị vòng 1
 - [ ] **P2:** baseline xong → `evaluate --round 0 --exp baseline`. *Xong khi:* có `metrics_rows.csv` của baseline.
 - [ ] **P3:** đọc `edge_case_impact.csv` + `recall_breakdown.csv`, chốt top-3 edge case, điền `docs/02`. *Xong khi:* M2.
-- [ ] **P4:** `run_round.py --round 1 --steps mine,build,review`. *Xong khi:* có 6 thư mục E0–E5 với `train.txt`; ghi `spearman_unc_vs_hard` vào `docs/07`.
+- [ ] **P4:** `notebooks/03_round_experiments.ipynb` mục A1 (`run_round.py --round 1 --steps mine,build,review`). *Xong khi:* có 6 thư mục E0–E5 với `train.txt`; ghi `spearman_unc_vs_hard` vào `docs/07`.
 - [ ] **P1:** kiểm tra `selection_summary.csv` — tập hard có nhiều ảnh night/class hiếm hơn pool không.
 - [ ] **P5:** `make_figures.py` → biểu đồ phân tích baseline vào slide.
 

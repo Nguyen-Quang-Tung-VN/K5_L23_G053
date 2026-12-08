@@ -8,7 +8,7 @@
 |---|---|---|
 | Code, config, docs | GitHub `Nguyen-Quang-Tung-VN/K5_L23_G053` | Mọi người, qua Pull Request |
 | Dữ liệu gốc BDD100K (zip) | Drive: thư mục `BDD100K` (chỉ đọc) | Không ai sửa |
-| Dữ liệu đã chia `work.zip` | Drive: `K5_L23_G053_shared/data/` | P1, một lần |
+| Dữ liệu đã chia `work.zip` | Drive: `K5_L23_G053_shared/data/` | P4, một lần (notebook 01, sau `verify_data`) |
 | Model + kết quả (`runs/`) | Drive: `K5_L23_G053_shared/runs/` | Pipeline tự ghi |
 | Bảng tổng số liệu | `K5_L23_G053_shared/runs/results.csv` | Tự gom sau mỗi lần eval |
 | Nhật ký + quyết định | `docs/07_nhat_ky_thi_nghiem.md` | Người chạy thí nghiệm |
@@ -32,11 +32,22 @@ git push -u origin p3/tune-hard-score     # rồi mở Pull Request trên GitHub
 - Colab chỉ để **chạy**; sửa code trên máy mình hoặc trên GitHub, rồi `git pull` trong Colab (ô setup tự pull).
 
 ## 3. Một phiên Colab
-1. Mở `notebooks/colab_runner.ipynb` (Colab → File → Open notebook → GitHub → link repo).
-2. Runtime → GPU. Chạy ô **setup** (mount Drive, clone/pull code, cài thư viện, đặt biến môi trường).
-3. Chạy ô **1b** (giải nén `work.zip` về `/content/work`) — máy Colab mới mỗi phiên nên phiên nào cũng phải làm.
-4. Chạy ô theo việc của mình trong `docs/10`.
-5. Ngắt kết nối giữa chừng → chạy lại setup + 1b, rồi lệnh cũ kèm `--resume`.
+1. Mở notebook **của vai mình** (Colab → File → Open notebook → GitHub → link repo):
+
+   | Notebook | Ai | Runtime |
+   |---|---|---|
+   | `notebooks/00_download_bdd100k.ipynb` | P4 (chỉ khi thiếu nhãn `det_20`) | CPU |
+   | `notebooks/01_prepare_and_verify_data.ipynb` | P4, một lần | CPU |
+   | `notebooks/02_train_baseline.ipynb` | P2 | GPU |
+   | `notebooks/03_round_experiments.ipynb` | Mọi người — mục A chỉ P4 (`CONFIRM_LEAD`), mục B mỗi người một `EXP` | GPU |
+   | `notebooks/04_figures_and_demo.ipynb` | P5 | CPU |
+
+   Ô đầu mỗi notebook ghi rõ người phụ trách, runtime, điều kiện, đầu ra, thời gian.
+2. Chạy ô **Setup** (mount Drive, clone/pull code, cài thư viện, biến môi trường, kiểm tra GPU + ổ đĩa).
+3. Chạy ô **giải nén `work.zip`** về `/content/work` — máy Colab mới mỗi phiên nên phiên nào cũng phải làm.
+4. Chạy các ô theo việc của mình trong `docs/10`. Ô ghi dữ liệu chung có cờ chặn (`CONFIRM_LEAD`, `RETRAIN`,
+   `OVERWRITE_WORK_ZIP`) — không đổi cờ của người khác.
+5. Ngắt kết nối giữa chừng → chạy lại Setup + giải nén, rồi ô **Resume** (`--resume`).
 6. Kết quả tự nằm trên Drive nhóm; ghi số chính vào `docs/07`.
 
 ## 4. Quy tắc thí nghiệm (không được phá)

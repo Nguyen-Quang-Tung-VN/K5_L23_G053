@@ -276,7 +276,7 @@ def write_report(paths: Paths, cfg, splits: dict[str, pd.DataFrame], summary: pd
                 [["BDD train", rel(tr["src"]), tr["format"]], ["BDD val", rel(va["src"]), va["format"]]])
     if "det_20" not in tr["format"]:
         L += ["", "> **Cảnh báo:** đang dùng nhãn 2018 (cũ). BDD100K khuyên dùng `det_20` "
-                  "(`notebooks/download_bdd100k.ipynb`), rồi chạy lại với `--overwrite`."]
+                  "(`notebooks/00_download_bdd100k.ipynb`), rồi chạy lại với `--overwrite`."]
     L += ["", f"**{len(names)} class mục tiêu** (thứ tự = class id YOLO): "
           + ", ".join(f"{i} `{n}`" for i, n in enumerate(names)) + ".", ""]
     aliases = cfg.get("category_aliases") or {}

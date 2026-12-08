@@ -30,4 +30,5 @@
   Người khác chỉ cần copy + giải nén vào `/content/work` (cùng đường dẫn → file `data.yaml` dùng chung được).
 - Colab ngắt kết nối: `python -m pipeline.train_baseline --resume` / `run_round.py ... --resume`.
 - Ưu tiên GPU A100/L4. T4 → giảm `batch` xuống 16.
-- Xem `notebooks/colab_runner.ipynb`.
+- Notebook theo vai: `notebooks/01_prepare_and_verify_data.ipynb` (P4) → `02_train_baseline.ipynb` (P2)
+  → `03_round_experiments.ipynb` (mọi người) → `04_figures_and_demo.ipynb` (P5). Bàn giao M1: `docs/handoff_p2_hung.md`.

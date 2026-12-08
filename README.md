@@ -14,8 +14,16 @@ fine-tune trên *ảnh chọn ngẫu nhiên* không? Nên dùng 100% edge case h
 | Mọi thành viên | [docs/10_phan_cong_cong_viec.md](docs/10_phan_cong_cong_viec.md) — **bảng phân công**, việc từng ngày |
 | Mọi thành viên | [docs/11_quy_trinh_lam_viec_nhom.md](docs/11_quy_trinh_lam_viec_nhom.md) — **quy trình làm việc**: Git, Drive, Colab, nhịp ngày |
 | Hiểu phương pháp | [docs/05_vong_lap_pipeline.md](docs/05_vong_lap_pipeline.md) — quy trình kỹ thuật (vòng lặp) |
-| Chạy trên Colab | [notebooks/colab_runner.ipynb](notebooks/colab_runner.ipynb) |
-| Tải nhãn BDD mới nhất (det_20) | [notebooks/download_bdd100k.ipynb](notebooks/download_bdd100k.ipynb) — chạy 1 lần trước khi chia dữ liệu |
+| P2 — sau mốc M1 | [docs/handoff_p2_hung.md](docs/handoff_p2_hung.md) — từng bước train baseline |
+
+### Notebook Colab (mỗi vai một notebook, không ghi đè kết quả của nhau)
+| Notebook | Người chạy | Runtime | Việc |
+|---|---|---|---|
+| [00_download_bdd100k.ipynb](notebooks/00_download_bdd100k.ipynb) | P4 Tùng (chỉ khi thiếu nhãn `det_20`) | CPU | Tải nhãn Detection 2020 về Drive |
+| [01_prepare_and_verify_data.ipynb](notebooks/01_prepare_and_verify_data.ipynb) | P4 Tùng, một lần | CPU | Chia dữ liệu → `verify_data` → `work.zip` (M1) |
+| [02_train_baseline.ipynb](notebooks/02_train_baseline.ipynb) | P2 Hưng | GPU | Train + eval baseline (M2) |
+| [03_round_experiments.ipynb](notebooks/03_round_experiments.ipynb) | Mọi người (mục A chỉ P4) | GPU | Đào, fine-tune E0–E5, winner, vòng 2 |
+| [04_figures_and_demo.ipynb](notebooks/04_figures_and_demo.ipynb) | P5 A Tuấn | CPU | Biểu đồ + demo |
 
 Dữ liệu gốc BDD100K: thư mục Drive `BDD100K` (link gửi qua nhóm chat, không để trong repo). Kết quả chung: thư mục Drive `K5_L23_G053_shared`.
 
@@ -43,6 +51,7 @@ build_phase_01/
 ├── pipeline/                  ← code lõi, mỗi file = 1 bước
 │   ├── common.py              (config, đường dẫn, predict, lát cắt, gom kết quả)
 │   ├── prepare_data.py        (BDD JSON → YOLO, chia 4 bộ phân tầng, metadata)
+│   ├── verify_data.py         (kiểm tra đầu ra bước 1: số lượng, ảnh hỏng, nhãn YOLO, trùng ảnh, lưới ảnh mẫu)
 │   ├── train_baseline.py      (train YOLO26 trên D_base)
 │   ├── matching.py            (ghép pred↔GT: TP / FN / FP / nhầm class / box lệch)
 │   ├── mine.py                (đào hard example → hard_scores.csv)
@@ -57,8 +66,11 @@ build_phase_01/
 ├── demo/
 │   └── app.py                 (Gradio: so sánh baseline vs fine-tuned, bảng kết quả, ảnh hard)
 ├── notebooks/
-│   ├── colab_runner.ipynb     (chạy trên Colab Pro)
-│   └── download_bdd100k.ipynb (tải nhãn Detection 2020 mới nhất về Drive)
+│   ├── 00_download_bdd100k.ipynb        (P4, CPU: tải nhãn det_20 khi thiếu)
+│   ├── 01_prepare_and_verify_data.ipynb (P4, CPU: chia dữ liệu + verify → work.zip)
+│   ├── 02_train_baseline.ipynb          (P2, GPU: baseline + edge case)
+│   ├── 03_round_experiments.ipynb       (mọi người, GPU: vòng thí nghiệm E0–E5)
+│   └── 04_figures_and_demo.ipynb        (P5: biểu đồ + demo)
 ├── tests/
 │   ├── make_synthetic_bdd.py  (tạo BDD giả nhỏ để thử pipeline không cần GPU)
 │   └── smoke_test.py          (kiểm tra toàn pipeline trên dữ liệu giả)
@@ -77,6 +89,7 @@ python tests/smoke_test.py
 
 # 1. Chuẩn bị dữ liệu (đặt BDD100K vào data/raw/bdd100k hoặc đặt biến BDD_ROOT)
 python -m pipeline.prepare_data
+python -m pipeline.verify_data      # phải in VERIFY PASSED trước khi bàn giao work.zip
 
 # 2. Baseline + phân tích edge case
 python -m pipeline.train_baseline

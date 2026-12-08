@@ -1,6 +1,6 @@
 """End-to-end smoke test on synthetic data with a FAKE model (no GPU, no download, ~1 min).
 
-Covers: prepare_data -> mine -> build_mix -> review -> evaluate (baseline + E0..E5) -> winner -> significance
+Covers: prepare_data -> verify_data -> mine -> build_mix -> review -> evaluate (baseline + E0..E5) -> winner -> significance
 -> figures.
 The fake model misses more objects at night and on rare classes, so the miner should pick more
 night / rare images than the pool average — the test asserts that.
@@ -79,6 +79,17 @@ def main():
                    "labels": [{"category": "car", "box2d": {"x1": 10, "y1": 10, "x2": 200, "y2": 150}}]})
     det_train.write_text(json.dumps(frames))
     prepare_data.run(cfg, overwrite=True)
+    from pipeline import verify_data
+    assert verify_data.run(cfg, sample=50, grid=8), "verify_data failed on clean synthetic data"
+    assert (paths.meta / "sample_boxes_check.jpg").exists(), "sample_boxes_check.jpg not rendered"
+    # CLI exit code: 0 when clean, 1 after corrupting one label line (restored afterwards)
+    cli = [sys.executable, "-m", "pipeline.verify_data", "--sample", "10", "--grid", "4"]
+    assert subprocess.run(cli, cwd=ROOT, capture_output=True).returncode == 0, "verify_data CLI should pass"
+    lbl = sorted((paths.yolo / "labels" / "dev").glob("*.txt"))[0]
+    orig = lbl.read_text()
+    lbl.write_text(orig + "12 0.5 0.5 1.5 0.1" + chr(10))
+    assert subprocess.run(cli, cwd=ROOT, capture_output=True).returncode == 1, "verify_data CLI should fail"
+    lbl.write_text(orig)
     pool_img, pool_box = load_split(paths, "pool")
     scores = mine.run(cfg, 1, preds=fake_preds(pool_img, pool_box, cfg, 0.0, 1))
     for e in cfg["experiments"]:

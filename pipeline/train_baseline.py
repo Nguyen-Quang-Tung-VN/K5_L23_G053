@@ -1,7 +1,8 @@
 """Step 2 — Train the YOLO26 baseline on D_base (val = D_dev).
 
 Output: runs/baseline/train/weights/best.pt
-Usage:  python -m pipeline.train_baseline [--epochs N] [--resume]
+Usage:  python -m pipeline.train_baseline [--epochs N] [--batch B] [--resume]
+        --batch 16 on a T4 (16 GB) or after CUDA out-of-memory; --resume keeps the batch of the interrupted run.
 """
 from __future__ import annotations
 
@@ -33,9 +34,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default="configs/project.yaml")
     ap.add_argument("--epochs", type=int)
+    ap.add_argument("--batch", type=int, help="override baseline.batch (T4 / OOM -> 16)")
     ap.add_argument("--resume", action="store_true")
     a = ap.parse_args()
-    run(load_config(a.config), a.epochs, a.resume)
+    run(load_config(a.config), a.epochs, a.resume, **({"batch": a.batch} if a.batch else {}))
 
 
 if __name__ == "__main__":

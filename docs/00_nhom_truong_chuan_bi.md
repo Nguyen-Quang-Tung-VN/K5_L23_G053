@@ -13,7 +13,7 @@
 - [ ] Dữ liệu gốc BDD100K (đã có, thư mục Drive `BDD100K` của nhóm trưởng — link chỉ gửi qua nhóm chat, không ghi vào repo)
       gồm `bdd100k_images_100k.zip` (ảnh), `bdd100k_det_20_labels_trainval.zip` (nhãn Detection 2020 — bản mới nhất)
       và `bdd100k_drivable_maps.zip` (không dùng). Chia sẻ cho 4 thành viên (Người xem).
-- [x] Nhãn mới nhất `det_20` đã có trên Drive → **không cần** chạy `notebooks/download_bdd100k.ipynb`
+- [x] Nhãn mới nhất `det_20` đã có trên Drive → **không cần** chạy `notebooks/00_download_bdd100k.ipynb`
       (notebook đó chỉ dùng khi thiếu nhãn det_20).
 - [ ] Tạo thư mục nhóm **K5_L23_G053_shared** trên Drive của cậu, chia sẻ quyền **Người chỉnh sửa** cho 4 người:
 ```
@@ -24,7 +24,8 @@ K5_L23_G053_shared/
 └── slides/     ← slide + video demo
 ```
 - [ ] Nhắc mọi người: mở cả 2 thư mục → *Sắp xếp → Thêm lối tắt* vào **Drive của tôi** (để ở gốc).
-      Notebook đọc `/content/drive/MyDrive/BDD100K` và `/content/drive/MyDrive/K5_L23_G053_shared`.
+      Notebook đọc `/content/drive/MyDrive/K5_L23_G053_shared` (mọi người) và `/content/drive/MyDrive/AI20K/BDD100K`
+      (biến `DATA`, chỉ notebook 00/01 của nhóm trưởng dùng).
 
 ## Bước 3 — Phân công (15 phút)
 - [ ] Điền tên vào `docs/10_phan_cong_cong_viec.md` (cột "Tên") → commit/PR.
@@ -39,9 +40,11 @@ K5_L23_G053_shared/
 
 ## Bước 5 — "Ngày 0": tự chạy chia dữ liệu tối nay (khuyên làm — gỡ nút thắt lớn nhất)
 Ngày 1 mọi việc phụ thuộc `work.zip`. Nếu nhóm trưởng tạo trước, sáng mai P2 train baseline được luôn.
-- [ ] Mở `notebooks/colab_runner.ipynb` trên Colab (File → Open → GitHub → dán link repo).
-- [ ] Chạy ô setup → ô 0 (smoke test) → ô 1 (giải nén + `prepare_data` + zip). ~30 phút.
-- [ ] Đọc `data_selection_report.md` (ô 1 hiển thị sẵn): base 10.000 / pool 20.000 / dev 2.000 / test ~10.000; tỷ lệ night ~40% ở mọi bộ; tổng trùng = 0; nhãn là `det_20`.
+- [ ] Mở `notebooks/01_prepare_and_verify_data.ipynb` trên Colab (File → Open → GitHub → dán link repo).
+- [ ] Chạy lần lượt: Setup → 1 (smoke test) → 2 (giải nén) → 3 (`prepare_data`) → 4 (`verify_data`, phải in `VERIFY PASSED`)
+      → 5 (zip `work.zip`) → 6 (checklist M1, gửi Hưng). ~45 phút.
+- [ ] Nhìn `sample_boxes_check.jpg` (mục 4 hiển thị sẵn): box ôm sát vật thể, đúng tên class.
+- [ ] Đọc `data_selection_report.md` (mục 4 hiển thị sẵn): base 10.000 / pool 20.000 / dev 2.000 / test ~10.000; tỷ lệ night ~40% ở mọi bộ; tổng trùng = 0; nhãn là `det_20`.
 - [ ] Tải `K5_L23_G053_shared/data/03b_chon_du_lieu_va_ly_do.md` về, commit vào `docs/` (bản báo cáo dùng cho thuyết trình).
 - [ ] Nếu báo lỗi không tìm thấy nhãn: chạy `!find /content/raw -maxdepth 4 -type d` và gửi kết quả vào nhóm
       (code tự nhận 3 định dạng nhãn BDD: `det_20`, `bdd100k_labels_images_*.json`, `labels/100k/{train,val}/*.json`).
