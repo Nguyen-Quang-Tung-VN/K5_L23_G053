@@ -3,6 +3,7 @@
 Outputs (runs/round_r/mining/):
   preds_pool.csv.gz    raw predictions (conf >= pred_conf_save), cached
   hard_scores.csv      1 row/image, sorted by hard_score desc (+ tags timeofday, weather, has_rare...)
+                       also unc_score = LABEL-FREE uncertainty score (predictions only, used by E5)
   gt_errors.csv.gz     every GT box with status (tp / tp_loose / fn)
   pred_errors.csv.gz   every prediction >= conf_thr with status (tp / fp_bg / fp_cls / fp_dup ...)
   mining_summary.json  error counts, FN rate per class, class weights
@@ -54,6 +55,23 @@ def compute_hard_scores(images: pd.DataFrame, gt: pd.DataFrame, preds: pd.DataFr
     return sc, gt_out, pr_out
 
 
+def uncertainty_scores(names: pd.Series, preds: pd.DataFrame, w_c: np.ndarray, mcfg: dict) -> pd.Series:
+    """Label-free hardness: what a real deployment can compute on UNLABELLED images.
+
+    Each prediction with conf >= unc_conf_min adds w_c * 4*conf*(1-conf)  (peaks at conf=0.5 = model unsure).
+    Normalised by sqrt(#confident predictions) like hard_score is by sqrt(#GT), so crowded images do not
+    win just by having many boxes. Uses NO ground truth.
+    """
+    lo = float(mcfg.get("unc_conf_min", 0.10))
+    p = preds[(preds["conf"] >= lo) & preds["name"].isin(set(names))]
+    c = p["conf"].to_numpy()
+    u = pd.Series(w_c[p["cls"].to_numpy().astype(int)] * 4 * c * (1 - c), index=p.index)
+    raw = u.groupby(p["name"]).sum()
+    n_conf = p[p["conf"] >= mcfg["conf_thr"]].groupby("name").size()
+    out = raw / np.sqrt(np.maximum(n_conf.reindex(raw.index).fillna(0), 1))
+    return out.reindex(names).fillna(0.0).rename("unc_score")
+
+
 def summarize(gt_out, pr_out, w_c, cfg) -> dict:
     names = class_names(cfg)
     per_cls = gt_out.groupby("cls")["status"].apply(lambda s: float((s == "fn").mean()))
@@ -95,12 +113,16 @@ def run(cfg: dict, rnd: int, weights=None, exclude: set | None = None, preds: pd
     _, base_boxes = load_split(paths, "base")
     w_c = class_weights(base_boxes, len(class_names(cfg)), mcfg["class_weight_power"])
     scores, gt_out, pr_out = compute_hard_scores(images, gt, preds, w_c, mcfg)
+    scores["unc_score"] = uncertainty_scores(scores["name"], preds, w_c, mcfg).to_numpy()
 
     scores.to_csv(out / "hard_scores.csv", index=False)
     gt_out.to_csv(out / "gt_errors.csv.gz", index=False, compression="gzip")
     pr_out.to_csv(out / "pred_errors.csv.gz", index=False, compression="gzip")
     summary = summarize(gt_out, pr_out, w_c, cfg)
-    summary.update({"round": rnd, "weights": str(weights), "n_pool_images": int(len(images))})
+    summary.update({"round": rnd, "weights": str(weights), "n_pool_images": int(len(images)),
+                    # how well the label-free score finds the same images as the label-based one
+                    "spearman_unc_vs_hard": round(float(scores["unc_score"].corr(scores["hard_score"],
+                                                                                method="spearman")), 4)})
     (out / "mining_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False))
     print(f"[mine] top-5 hard:\n{scores.head(5)[['name', 'hard_score', 'n_fn', 'n_fp', 'timeofday']]}")
     return scores

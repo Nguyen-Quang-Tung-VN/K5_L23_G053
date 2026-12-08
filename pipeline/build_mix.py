@@ -1,4 +1,9 @@
-"""Step 4 — Build the fine-tune set of one experiment (hard / random + optional easy replay).
+"""Step 4 — Build the fine-tune set of one experiment.
+
+source: hard        top hard_score (needs GT of the pool — the method under study)
+        uncertainty top unc_score  (label-free, what you can do on unlabelled data)
+        random      uniform sample (control)
+        none        no new images: only replay D_base (E0 control = "just train longer")
 
 Outputs (runs/round_r/<exp>/):
   new_images.txt         names of NEW pool images used (= labelling cost)
@@ -51,25 +56,32 @@ def build(cfg: dict, rnd: int, exp: str, scores: pd.DataFrame | None = None) -> 
     n_new = min(int(ecfg["n_new"]), len(scores))
     if ecfg["source"] == "hard":
         new = scores.sort_values("hard_score", ascending=False)["name"].head(n_new).tolist()
+    elif ecfg["source"] == "uncertainty":
+        if "unc_score" not in scores.columns:
+            raise SystemExit("hard_scores.csv has no unc_score — rerun the mine step with the current code.")
+        new = scores.sort_values("unc_score", ascending=False)["name"].head(n_new).tolist()
     elif ecfg["source"] == "random":
         new = rng.choice(scores["name"].to_numpy(), size=n_new, replace=False).tolist()
+    elif ecfg["source"] == "none":
+        new = []
     else:
         raise ValueError(f"unknown source {ecfg['source']}")
 
     n_easy = int(ecfg.get("n_easy", 0))
     easy, easy_split = [], "base"
+    easy_source = "base" if ecfg["source"] == "none" else cfg["easy_source"]  # E0 must add no pool image
     if n_easy > 0:
-        if cfg["easy_source"] == "base":
+        if easy_source == "base":
             base_images, _ = load_split(paths, "base")
             easy_rng = np.random.default_rng(cfg["seed"] + 1000 * rnd)  # same replay pool for every exp
             order = easy_rng.permutation(len(base_images))
             easy = base_images["name"].to_numpy()[order][:n_easy].tolist()
-        elif cfg["easy_source"] == "pool_easy":
+        elif easy_source == "pool_easy":
             easy_split = "pool"
             rest = scores[~scores["name"].isin(set(new))]
             easy = rest.sort_values("hard_score", ascending=True)["name"].head(n_easy).tolist()
         else:
-            raise ValueError(f"unknown easy_source {cfg['easy_source']}")
+            raise ValueError(f"unknown easy_source {easy_source}")
 
     train_paths = [paths.image_path("pool", n) for n in new] + [paths.image_path(easy_split, n) for n in easy]
     write_list(out / "new_images.txt", new)
@@ -80,7 +92,7 @@ def build(cfg: dict, rnd: int, exp: str, scores: pd.DataFrame | None = None) -> 
     sel = pool_images[pool_images["name"].isin(set(new))]
     rows = composition(pool_images, cfg, "pool") + composition(sel, cfg, f"{exp}_new")
     pd.DataFrame(rows).assign(round=rnd, exp=exp).to_csv(out / "selection_summary.csv", index=False)
-    info = {"exp": exp, "round": rnd, "n_new": len(new), "n_easy": len(easy), "easy_source": cfg["easy_source"]}
+    info = {"exp": exp, "round": rnd, "n_new": len(new), "n_easy": len(easy), "easy_source": easy_source}
     print(f"[build] {info}")
     return info
 

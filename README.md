@@ -46,11 +46,12 @@ build_phase_01/
 │   ├── train_baseline.py      (train YOLO26 trên D_base)
 │   ├── matching.py            (ghép pred↔GT: TP / FN / FP / nhầm class / box lệch)
 │   ├── mine.py                (đào hard example → hard_scores.csv)
-│   ├── build_mix.py           (tạo tập fine-tune cho từng thí nghiệm E1..E4)
+│   ├── build_mix.py           (tạo tập fine-tune cho từng thí nghiệm E0..E5)
 │   ├── review.py              (render ảnh top-hard để kiểm tra nhãn nhiễu)
 │   ├── finetune.py            (fine-tune từ model trước)
-│   └── evaluate.py            (COCO mAP tổng + theo lát cắt + theo class + edge-case impact)
-├── run_round.py               ← 1 lệnh = 1 vòng: mine → build → review → train → eval → winner
+│   ├── evaluate.py            (COCO mAP tổng + theo lát cắt + theo class + edge-case impact)
+│   └── significance.py        (paired bootstrap: khoảng tin cậy 95% cho chênh lệch mAP)
+├── run_round.py               ← 1 lệnh = 1 vòng: mine → build → review → train → eval → winner → significance
 ├── scripts/
 │   └── make_figures.py        (biểu đồ cho báo cáo/slide)
 ├── demo/
@@ -84,7 +85,7 @@ python -m pipeline.evaluate --weights runs/baseline/train/weights/best.pt --roun
 # 3. Vòng 1 (có thể chia --exp cho 5 tài khoản Colab chạy song song)
 python run_round.py --round 1 --steps mine,build,review
 python run_round.py --round 1 --steps train,eval --exp E3_mix70
-python run_round.py --round 1 --steps winner
+python run_round.py --round 1 --steps winner,significance   # chọn winner + khoảng tin cậy
 
 # 4. Vòng 2: khởi tạo từ model thắng vòng 1, đào tiếp trên phần pool còn lại
 python run_round.py --round 2
@@ -103,6 +104,7 @@ python demo/app.py
 | `runs/round_r/mining/hard_scores.csv` | Điểm khó từng ảnh trong pool |
 | `runs/round_r/<exp>/selection_summary.csv` | Thành phần tập được chọn so với pool |
 | `runs/results.csv` | Bảng tổng mọi thí nghiệm × mọi lát cắt × mọi class |
+| `runs/round_r/significance/bootstrap_ci.md` | Chênh lệch mAP có ý nghĩa không (CI 95%, so với E1/E0/baseline) |
 | `reports/figures/*.png` | Biểu đồ cho slide |
 
 Đọc `docs/` theo thứ tự 01 → 09 để nắm toàn bộ dự án.

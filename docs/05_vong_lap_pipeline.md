@@ -16,6 +16,8 @@
           ▼                                                   │
         winner : chọn cấu hình thắng theo winner_metric       │
           ▼                                                   │
+        significance : khoảng tin cậy bootstrap cho Δ mAP     │
+          ▼                                                   │
    mAP tăng ≥ 0.5 điểm và còn ngân sách/thời gian? ── có ─────┘
           │ không
           ▼
@@ -31,7 +33,7 @@ Mọi bước có input/output rõ ràng → mỗi bước là một module, m�
 python run_round.py --round 1                          # chạy cả vòng
 python run_round.py --round 1 --steps mine,build,review
 python run_round.py --round 1 --steps train,eval --exp E2_hard100   # chia cho từng người
-python run_round.py --round 1 --steps winner
+python run_round.py --round 1 --steps winner,significance
 python run_round.py --round 2                          # tự khởi tạo từ model thắng vòng 1
 ```
 
@@ -41,10 +43,11 @@ runs/
 ├── baseline/train/weights/best.pt
 ├── baseline/eval/{metrics.json, metrics_rows.csv, edge_case_impact.csv, error_breakdown.json, ...}
 ├── round_1/
-│   ├── mining/{preds_pool.csv.gz, hard_scores.csv, gt_errors.csv.gz, mining_summary.json}
+│   ├── mining/{preds_pool.csv.gz, hard_scores.csv (hard_score + unc_score), gt_errors.csv.gz, mining_summary.json}
 │   ├── mining/review/{0001_xxx.jpg..., review_sheet.csv}
 │   ├── E1_random/{new_images.txt, train.txt, data.yaml, selection_summary.csv, train/, eval/}
-│   ├── E2_hard100/ ...
+│   ├── E0_continue/ E2_hard100/ E3_mix70/ E4_mix50/ E5_uncertainty/ ...
+│   ├── significance/{bootstrap_ci.csv, bootstrap_ci.md}
 │   └── winner.json
 ├── round_2/ ...
 └── results.csv     ← tự gom từ mọi */eval/metrics_rows.csv (không ghi đè lẫn nhau khi chạy song song)

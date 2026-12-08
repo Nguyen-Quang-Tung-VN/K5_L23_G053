@@ -47,7 +47,7 @@ Ngày 1 mọi việc phụ thuộc `work.zip`. Nếu nhóm trưởng tạo trư�
 
 ## Bước 6 — Họp khởi động ngày 1, 9:00 (30 phút)
 1. Mục tiêu + 3 câu hỏi nghiên cứu (`docs/01`) — 5 phút
-2. Đi qua sơ đồ vòng lặp (`docs/05`) và ma trận thí nghiệm E1–E4 (`docs/04`) — 10 phút
+2. Đi qua sơ đồ vòng lặp (`docs/05`) và ma trận thí nghiệm E0–E5 (`docs/04`) — 10 phút
 3. Phân vai + việc ngày 1 của từng người (`docs/10`) — 5 phút
 4. Quy tắc làm việc (`docs/11`): Git, Drive, không đào trên test, E1 bắt buộc, mọi thay đổi qua config — 5 phút
 5. Mốc quyết định: cuối ngày 2 chốt edge case · cuối ngày 4 chốt cấu hình thắng · ngày 6 đóng băng số liệu — 5 phút

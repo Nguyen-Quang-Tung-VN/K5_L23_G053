@@ -1,12 +1,12 @@
 """One command = one round of the hard-example loop.
 
-    mine -> build -> review -> train -> eval -> winner
+    mine -> build -> review -> train -> eval -> winner -> significance
 
 Examples:
   python run_round.py --round 1                                   # whole round, all experiments
   python run_round.py --round 1 --steps mine,build,review         # one person prepares data for everyone
   python run_round.py --round 1 --steps train,eval --exp E2_hard100   # each Colab account trains one exp
-  python run_round.py --round 1 --steps winner                    # pick the best config
+  python run_round.py --round 1 --steps winner,significance       # pick the best config + 95% CIs
   python run_round.py --round 2                                   # starts from round-1 winner, skips used images
 """
 from __future__ import annotations
@@ -17,10 +17,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from pipeline import build_mix, evaluate, finetune, mine, review
+from pipeline import build_mix, evaluate, finetune, mine, review, significance
 from pipeline.common import Paths, collect_results, load_config, read_list
 
-ALL_STEPS = ["mine", "build", "review", "train", "eval", "winner"]
+ALL_STEPS = ["mine", "build", "review", "train", "eval", "winner", "significance"]
 
 
 def read_winner(paths: Paths, rnd: int) -> dict:
@@ -53,7 +53,9 @@ def round_experiments(cfg, paths: Paths, rnd: int) -> list[str]:
 def pick_winner(cfg, paths: Paths, rnd: int) -> dict:
     df = collect_results(paths)
     metric, sl = cfg["winner_metric"], cfg["winner_slice"]
-    cand = df[(df["round"] == rnd) & (df["slice"] == sl)].sort_values(metric, ascending=False)
+    controls = [e for e, v in cfg["experiments"].items() if v.get("control")]  # E0 adds no data -> never "wins"
+    cand = df[(df["round"] == rnd) & (df["slice"] == sl) & ~df["exp"].isin(controls)]
+    cand = cand.sort_values(metric, ascending=False)
     if cand.empty:
         raise SystemExit(f"No eval results for round {rnd}.")
     best = cand.iloc[0]
@@ -105,6 +107,8 @@ def main():
             evaluate.run(cfg, finetune.exp_weights(paths, rnd, e), rnd, e)
     if "winner" in steps:
         pick_winner(cfg, paths, rnd)
+    if "significance" in steps:
+        significance.run(cfg, rnd)
 
 
 if __name__ == "__main__":

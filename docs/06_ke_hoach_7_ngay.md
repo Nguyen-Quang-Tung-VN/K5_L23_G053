@@ -17,8 +17,8 @@
 |---|---|---|---|---|---|
 | 1 | Tải BDD, `prepare_data`, zip `data/work` lên Drive | Bắt đầu train baseline | Chạy `smoke_test`, đọc kỹ `mine.py` | Đọc kỹ `evaluate.py` | Dựng khung demo |
 | 2 | Kiểm tra `split_summary` | Baseline xong → `evaluate --round 0` | Đọc `edge_case_impact`, chốt edge case (doc 02) | Mine + build vòng 1 | Biểu đồ phân tích baseline |
-| 3 | Review top-200 nhãn nhiễu | Train **E1** | Train **E2** | Train **E3** | Train **E4** |
-| 4 | Cả nhóm: eval, `winner`, so sánh, chốt cấu hình | | | | |
+| 3 | Train **E0** + review top-200 nhãn nhiễu | Train **E1** | Train **E2** → **E5** | Train **E3** | Train **E4** |
+| 4 | Cả nhóm: eval, `winner`, `significance` (CI 95%), chốt cấu hình | | | | |
 | 5 | Vòng 2 (`run_round.py --round 2`) | | Phân tích lỗi vòng 2 | | Biểu đồ |
 | 6 | Hoàn thiện demo + slide + báo cáo số liệu | | | | |
 | 7 | Dự phòng, tập dượt thuyết trình | | | | |

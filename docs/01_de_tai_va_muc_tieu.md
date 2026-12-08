@@ -26,6 +26,8 @@ Phải chứng minh 3 điều:
 - **RQ1:** Cùng K ảnh mới, hard-K có hơn random-K không (mAP tổng và mAP trên D_test_hard)?
 - **RQ2:** 100% edge case hay trộn edge + easy? Tỷ lệ trộn nào tốt nhất?
 - **RQ3:** Lặp vòng thứ 2 còn tăng không (diminishing returns)?
+- **RQ4 (thực tế):** Nếu ảnh mới chưa có nhãn, chọn bằng độ bất định của model (E5) giữ được bao nhiêu phần cải thiện?
+- Mọi câu trả lời kèm khoảng tin cậy 95% (paired bootstrap, `pipeline/significance.py`); so với cả E1_random và E0_continue.
 
 ## Tiêu chí thành công
 - Hard-K (cấu hình tốt nhất) **> Random-K** trên D_test_hard, và **không thua** trên mAP tổng.

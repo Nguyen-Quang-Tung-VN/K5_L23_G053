@@ -164,6 +164,8 @@ def run(cfg: dict, weights, rnd: int, exp: str, preds: pd.DataFrame | None = Non
                                    imgsz=ecfg["imgsz"], conf=ecfg["conf"], max_det=ecfg["max_det"],
                                    batch=ecfg["batch"])
             save_preds(preds, pred_file)
+    else:
+        save_preds(preds, pred_file)  # keep a copy: pipeline.significance needs every model's test predictions
 
     coco_gt, name2id = build_coco_gt(images, boxes, cfg)
     masks = all_slices(images, cfg)

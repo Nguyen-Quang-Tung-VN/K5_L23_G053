@@ -93,6 +93,7 @@ mining:
   class_weight_power: 0.5   # w_c = (1/freq_c)^power, chuẩn hoá mean=1
   normalize: sqrt_gt     # none | sqrt_gt  (chống thiên vị ảnh đông vật thể)
   review_top_n: 200      # số ảnh top render ra để người kiểm tra nhãn nhiễu
+  unc_conf_min: 0.10     # E5: điểm bất định KHÔNG cần nhãn, tính từ prediction có conf >= ngưỡng này
 
 # ---------------------------------------------------------------------
 # 4. Fine-tune + ma trận thí nghiệm
@@ -114,17 +115,27 @@ budget_k: 4000         # số ảnh fine-tune, CỐ ĐỊNH giữa các thí ngh
 easy_source: base      # base: replay D_base (không tốn nhãn mới) | pool_easy: ảnh điểm thấp nhất trong pool
 
 experiments:           # n_new = ảnh MỚI từ pool (tốn nhãn) ; n_easy = ảnh dễ trộn thêm
+  # source: hard (cần nhãn pool) | uncertainty (không cần nhãn) | random | none (không thêm ảnh mới)
+  E0_continue: {source: none,  n_new: 0,    n_easy: 4000, control: true}  # đối chứng "chỉ train thêm trên D_base"
   E1_random:  {source: random, n_new: 4000, n_easy: 0}     # đối chứng bắt buộc
   E2_hard100: {source: hard,   n_new: 4000, n_easy: 0}     # phương pháp 1: 100% edge case
   E3_mix70:   {source: hard,   n_new: 2800, n_easy: 1200}  # phương pháp 2: trộn 70:30
   E4_mix50:   {source: hard,   n_new: 2000, n_easy: 2000}  # ablation tỷ lệ trộn 50:50
+  E5_uncertainty: {source: uncertainty, n_new: 2800, n_easy: 1200}  # như E3 nhưng chọn ảnh KHÔNG cần nhãn
+# control: true = không bao giờ được chọn làm winner (vẫn hiện trong bảng so sánh)
 
 rounds:
-  1: {experiments: [E1_random, E2_hard100, E3_mix70, E4_mix50]}
+  1: {experiments: [E0_continue, E1_random, E2_hard100, E3_mix70, E4_mix50, E5_uncertainty]}
   2: {experiments: [auto]}   # auto = lặp lại cấu hình thắng của vòng trước, khởi tạo từ model thắng
 
 winner_metric: mAP           # mAP | mAP50 | ...
 winner_slice: all            # all | test_hard | night | ...
+
+# Khoảng tin cậy: paired bootstrap theo ảnh trên D_test (python -m pipeline.significance --round 1)
+significance:
+  n_boot: 500                # số lần lấy mẫu lại (CPU; giảm --n-boot 200 nếu vội)
+  reference: [E1_random, E0_continue, baseline]   # so mỗi thí nghiệm với các mốc này
+  slices: [all, test_hard]   # thêm night, rain_snow, has_rare nếu dư thời gian (mỗi slice ~ cùng thời gian)
 
 # ---------------------------------------------------------------------
 # 5. Đánh giá

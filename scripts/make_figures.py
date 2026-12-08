@@ -5,6 +5,7 @@
   03_class_ap_delta.png       per-class AP change vs baseline (diverging heatmap)
   04_selection_composition.png  what the hard set contains vs the pool
   05_rounds.png               mAP across rounds (baseline -> round winners)
+  06_bootstrap_ci.png         Δ mAP vs references with 95% paired-bootstrap CI (needs pipeline.significance)
 
 Usage:  python scripts/make_figures.py [--round 1]
 """
@@ -131,7 +132,7 @@ def fig_selection(paths: Paths, out: Path, rnd: int):
     ax.grid(axis="x", visible=False)
     ax.set_ylabel("% ảnh trong tập")
     ax.set_title(f"Tập được chọn chứa gì so với pool — vòng {rnd}")
-    ax.legend(loc="upper left", bbox_to_anchor=(0, -0.1), ncol=min(len(sets), 5))
+    ax.legend(loc="upper left", bbox_to_anchor=(0, -0.1), ncol=min(len(sets), 4))
     save(fig, out, "04_selection_composition.png")
 
 
@@ -157,6 +158,37 @@ def fig_rounds(df: pd.DataFrame, paths: Paths, out: Path):
     save(fig, out, "05_rounds.png")
 
 
+def fig_bootstrap(paths: Paths, out: Path, rnd: int):
+    f = paths.round_dir(rnd) / "significance" / "bootstrap_ci.csv"
+    if not f.exists():
+        return
+    d = pd.read_csv(f)
+    slices = [s for s in ["all", "test_hard"] if s in set(d["slice"])]
+    refs = list(dict.fromkeys(d["reference"]))
+    if not slices:
+        return
+    fig, axes = plt.subplots(1, len(slices), figsize=(6 * len(slices), 0.5 * d["exp"].nunique() * len(refs) + 1.6),
+                             squeeze=False, sharey=True)
+    for ax, s in zip(axes[0], slices):
+        sub = d[d["slice"] == s]
+        exps = list(dict.fromkeys(sub["exp"]))
+        h = 0.8 / len(refs)
+        for j, r in enumerate(refs):
+            rr = sub[sub["reference"] == r].set_index("exp").reindex(exps)
+            y = np.arange(len(exps)) + (j - (len(refs) - 1) / 2) * h
+            ax.errorbar(rr["delta"] * 100, y, xerr=[((rr["delta"] - rr["ci_low"]) * 100).clip(lower=0), ((rr["ci_high"] - rr["delta"]) * 100).clip(lower=0)],
+                        fmt="o", color=SERIES[j], ms=6, capsize=3, lw=1.5, label=f"so với {r}")
+        ax.axvline(0, color=TEXT2, lw=1)
+        ax.set_yticks(range(len(exps)), exps)
+        ax.invert_yaxis()
+        ax.grid(axis="y", visible=False)
+        ax.set_xlabel("Δ mAP (điểm %) — khoảng tin cậy 95%")
+        ax.set_title(f"slice = {s}", fontsize=11)
+    axes[0][0].legend(loc="upper left", bbox_to_anchor=(0, -0.18), ncol=len(refs))
+    fig.suptitle(f"Chênh lệch có thật không? (paired bootstrap) — vòng {rnd}", x=0.01, ha="left", fontweight="bold")
+    save(fig, out, "06_bootstrap_ci.png")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default="configs/project.yaml")
@@ -169,6 +201,7 @@ def main():
     df = collect_results(paths)
     fig_impact(paths, out)
     fig_selection(paths, out, a.round)
+    fig_bootstrap(paths, out, a.round)
     if not df.empty:
         fig_map(df, out, a.round)
         fig_class_delta(df, cfg, out, a.round)

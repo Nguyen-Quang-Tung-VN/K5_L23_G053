@@ -1,6 +1,7 @@
 """End-to-end smoke test on synthetic data with a FAKE model (no GPU, no download, ~1 min).
 
-Covers: prepare_data -> mine -> build_mix -> review -> evaluate (baseline + E1..E4) -> winner -> figures.
+Covers: prepare_data -> mine -> build_mix -> review -> evaluate (baseline + E0..E5) -> winner -> significance
+-> figures.
 The fake model misses more objects at night and on rare classes, so the miner should pick more
 night / rare images than the pool average — the test asserts that.
 
@@ -61,10 +62,12 @@ def main():
 
     cfg = load_config()
     cfg["split"].update({"n_base": 120, "n_pool": 200, "n_dev": 30, "n_test": None, "link_mode": "copy"})
-    cfg["experiments"] = {"E1_random": {"source": "random", "n_new": 40, "n_easy": 0},
+    cfg["experiments"] = {"E0_continue": {"source": "none", "n_new": 0, "n_easy": 40, "control": True},
+                          "E1_random": {"source": "random", "n_new": 40, "n_easy": 0},
                           "E2_hard100": {"source": "hard", "n_new": 40, "n_easy": 0},
                           "E3_mix70": {"source": "hard", "n_new": 28, "n_easy": 12},
-                          "E4_mix50": {"source": "hard", "n_new": 20, "n_easy": 20}}
+                          "E4_mix50": {"source": "hard", "n_new": 20, "n_easy": 20},
+                          "E5_uncertainty": {"source": "uncertainty", "n_new": 28, "n_easy": 12}}
     cfg["mining"]["review_top_n"] = 8
     paths = Paths(cfg)
 
@@ -76,19 +79,41 @@ def main():
     review.render(cfg, 1)
 
     test_img, test_box = load_split(paths, "test")
-    evaluate.run(cfg, "fake_baseline.pt", 0, "baseline", preds=fake_preds(test_img, test_box, cfg, 0.0, 2))
-    for i, (e, q) in enumerate({"E1_random": .15, "E2_hard100": .25, "E3_mix70": .35, "E4_mix50": .3}.items()):
-        evaluate.run(cfg, f"fake_{e}.pt", 1, e, preds=fake_preds(test_img, test_box, cfg, q, 10 + i))
+    test_preds = {"baseline": fake_preds(test_img, test_box, cfg, 0.0, 2)}
+    evaluate.run(cfg, "fake_baseline.pt", 0, "baseline", preds=test_preds["baseline"])
+    # E0 gets the best fake quality on purpose: a control must never be picked as winner
+    quality = {"E0_continue": .5, "E1_random": .15, "E2_hard100": .25, "E3_mix70": .35, "E4_mix50": .3,
+               "E5_uncertainty": .2}
+    seeds = {"E1_random": 10, "E2_hard100": 11, "E3_mix70": 12, "E4_mix50": 13, "E0_continue": 14,
+             "E5_uncertainty": 15}
+    for e, q in quality.items():
+        test_preds[e] = fake_preds(test_img, test_box, cfg, q, seeds[e])
+        evaluate.run(cfg, f"fake_{e}.pt", 1, e, preds=test_preds[e])
     w = run_round.pick_winner(cfg, paths, 1)
+    from pipeline import significance
+    sig_disk = significance.run(cfg, 1, n_boot=5, slices=["all"])  # real usage: discovers preds_test.csv.gz
+    assert set(sig_disk["exp"]) == set(cfg["experiments"]), sig_disk["exp"].unique()
+    sig = significance.run(cfg, 1, n_boot=30, slices=["all", "test_hard"], preds=test_preds)
 
     # ---- assertions
     top = scores.head(40)
     assert top["timeofday"].eq("night").mean() > scores["timeofday"].eq("night").mean(), "miner should favour night"
     assert top["has_rare"].mean() >= scores["has_rare"].mean(), "miner should favour rare classes"
     res = pd.read_csv(paths.results_csv)
-    assert set(res["exp"]) == {"baseline", "E1_random", "E2_hard100", "E3_mix70", "E4_mix50"}
+    assert set(res["exp"]) == {"baseline", *cfg["experiments"]}
     assert {"all", "test_hard", "night"} <= set(res["slice"])
     assert w["exp"] == "E3_mix70", w
+    # E0: replay only, no pool image ; E5: picked without GT, scores present
+    assert (paths.round_dir(1) / "E0_continue" / "new_images.txt").read_text().split() == []
+    assert len((paths.round_dir(1) / "E0_continue" / "train.txt").read_text().split()) == 40
+    assert scores["unc_score"].gt(0).any() and len((paths.round_dir(1) / "E5_uncertainty" / "new_images.txt")
+                                                   .read_text().split()) == 28
+    # bootstrap: point estimate must reproduce pycocotools mAP exactly
+    chk = sig[["slice", "exp", "mAP"]].drop_duplicates().merge(res[res["round"] == 1], on=["slice", "exp"],
+                                                                suffixes=("", "_eval"))
+    assert len(chk) and (chk["mAP"] - chk["mAP_eval"]).abs().max() < 1e-6, chk[["exp", "mAP", "mAP_eval"]]
+    assert {"E1_random", "baseline", "E0_continue"} <= set(sig["reference"])
+    assert (sig["ci_low"] <= sig["ci_high"]).all() and sig["significant"].dtype == bool
     for f in ["mining/hard_scores.csv", "mining/review/review_sheet.csv", "E3_mix70/train.txt",
               "E3_mix70/data.yaml", "E3_mix70/selection_summary.csv"]:
         assert (paths.round_dir(1) / f).exists(), f
@@ -99,7 +124,7 @@ def main():
     fig_dir = tmp / "figures"
     subprocess.run([sys.executable, str(ROOT / "scripts" / "make_figures.py"), "--out", str(fig_dir)], check=True)
     figs = sorted(p.name for p in fig_dir.glob("*.png"))
-    assert len(figs) == 5, figs
+    assert len(figs) == 6, figs
 
     print(f"\nSMOKE TEST PASSED  ({tmp})")
     print(f"night share: pool={scores['timeofday'].eq('night').mean():.2f}  top-40={top['timeofday'].eq('night').mean():.2f}")
