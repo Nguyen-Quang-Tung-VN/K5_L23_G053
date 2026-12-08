@@ -39,10 +39,11 @@ với BDD gốc. Code: `pipeline/prepare_data.py`. Kiểm tra: `data/work/meta/s
 | File | Byte | Phiên bản | Dùng? |
 |---|---|---|---|
 | `bdd100k_images_100k.zip` | 5 669 071 832 | hiện hành | ✔ |
-| `bdd100k_labels.zip` | 189 638 612 | **nhãn 2018 (cũ)** | chỉ dự phòng |
-| `bdd100k_det_20_labels.zip` | 231 196 019 | **Detection 2020 — mới nhất, BDD khuyên dùng** | ✔ — tải bằng `notebooks/download_bdd100k.ipynb` |
+| `bdd100k_det_20_labels_trainval.zip` | — | **Detection 2020 — mới nhất, BDD khuyên dùng** (tên file bản ETH) | ✔ — đang có trên Drive |
+| `bdd100k_det_20_labels.zip` | 231 196 019 | Detection 2020 (tên file bản Berkeley) | thay thế nếu thiếu file trên |
+| `bdd100k_labels.zip` | 189 638 612 | nhãn 2018 (cũ) | chỉ dự phòng |
 | `bdd100k_drivable_maps.zip` | 473 344 244 | — | không dùng |
-- Giải nén cả hai vào một thư mục rồi đặt `BDD_ROOT` = thư mục đó (notebook dùng `/content/raw`).
+- Notebook nhận mọi file `bdd100k_det_20_labels*.zip`. Giải nén ảnh + nhãn vào một thư mục rồi đặt `BDD_ROOT` = thư mục đó (notebook dùng `/content/raw`).
 - `prepare_data` **tự tìm** ảnh (`images/100k/{train,val}`) và nhãn ở 1 trong 3 định dạng BDD:
   `det_20/det_{split}.json` · `bdd100k_labels_images_{split}.json` · `labels/100k/{split}/*.json` (mỗi ảnh 1 file).
   Tên class kiểu cũ (`person`, `bike`, `motor`) được tự đổi sang `pedestrian`, `bicycle`, `motorcycle`.

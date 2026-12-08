@@ -11,10 +11,10 @@
 
 ## Bước 2 — Google Drive (15 phút)
 - [ ] Dữ liệu gốc BDD100K (đã có, thư mục Drive `BDD100K` của nhóm trưởng — link chỉ gửi qua nhóm chat, không ghi vào repo)
-      gồm `bdd100k_images_100k.zip` (5,28 GB), `bdd100k_labels.zip` (180,9 MB), `bdd100k_drivable_maps.zip` (không dùng).
-      Chia sẻ cho 4 thành viên (Người xem).
-- [ ] **Tải nhãn mới nhất:** `bdd100k_labels.zip` trên Drive là nhãn 2018 (cũ). Mở `notebooks/download_bdd100k.ipynb`
-      trên Colab (CPU là đủ, ~10 phút) → tải `bdd100k_det_20_labels.zip` (Detection 2020) vào thư mục `BDD100K`.
+      gồm `bdd100k_images_100k.zip` (ảnh), `bdd100k_det_20_labels_trainval.zip` (nhãn Detection 2020 — bản mới nhất)
+      và `bdd100k_drivable_maps.zip` (không dùng). Chia sẻ cho 4 thành viên (Người xem).
+- [x] Nhãn mới nhất `det_20` đã có trên Drive → **không cần** chạy `notebooks/download_bdd100k.ipynb`
+      (notebook đó chỉ dùng khi thiếu nhãn det_20).
 - [ ] Tạo thư mục nhóm **K5_L23_G053_shared** trên Drive của cậu, chia sẻ quyền **Người chỉnh sửa** cho 4 người:
 ```
 K5_L23_G053_shared/
