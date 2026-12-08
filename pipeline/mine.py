@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from pipeline.common import (Paths, class_names, class_weights, load_config, load_preds, load_split,
+from pipeline.common import (Paths, class_names, load_config, load_preds, load_split, mining_class_weights,
                              predict_images, read_list, save_preds)
 from pipeline.matching import analyze
 
@@ -81,6 +81,8 @@ def summarize(gt_out, pr_out, w_c, cfg) -> dict:
         "pred_status": pr_out["status"].value_counts().to_dict(),
         "fn_rate_per_class": {names[int(k)]: round(v, 4) for k, v in per_cls.items()},
         "class_weights": {n: round(float(w), 4) for n, w in zip(names, w_c)},
+        "class_weight_power": cfg["mining"]["class_weight_power"],
+        "class_weight_cap": cfg["mining"].get("class_weight_cap"),
     }
 
 
@@ -111,7 +113,7 @@ def run(cfg: dict, rnd: int, weights=None, exclude: set | None = None, preds: pd
         save_preds(preds, pred_file)
 
     _, base_boxes = load_split(paths, "base")
-    w_c = class_weights(base_boxes, len(class_names(cfg)), mcfg["class_weight_power"])
+    w_c = mining_class_weights(base_boxes, cfg)
     scores, gt_out, pr_out = compute_hard_scores(images, gt, preds, w_c, mcfg)
     scores["unc_score"] = uncertainty_scores(scores["name"], preds, w_c, mcfg).to_numpy()
 

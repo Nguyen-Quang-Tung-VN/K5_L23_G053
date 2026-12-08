@@ -61,8 +61,8 @@ def coco_eval_slices(coco_gt, name2id, preds: pd.DataFrame, slices: dict[str, li
 
     nan_row = {**{k: 0.0 for k in METRIC_KEYS}, "per_class": [0.0] * n_classes}
     p = preds[preds["name"].isin(name2id)]
-    if len(p) == 0:
-        return {s: dict(nan_row) for s in slices}
+    if len(p) == 0:                                    # model predicted nothing: zero scores, same schema
+        return {s: {**nan_row, "n_images": len(ids)} for s, ids in slices.items()}
     arr = np.column_stack([p["name"].map(name2id), p["x1"], p["y1"], p["x2"] - p["x1"], p["y2"] - p["y1"],
                            p["conf"], p["cls"] + 1]).astype(float)
     with quiet():

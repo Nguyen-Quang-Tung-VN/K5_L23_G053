@@ -53,6 +53,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", help="write everything to this dir and keep it")
     a = ap.parse_args()
+    doc = ROOT / "docs" / "03b_chon_du_lieu_va_ly_do.md"          # real report may exist; must stay untouched
+    read_doc = lambda: doc.read_bytes() if doc.exists() else None  # noqa: E731
+    doc_before = read_doc()
     tmp = Path(a.keep) if a.keep else Path(tempfile.mkdtemp(prefix="hem_smoke_"))
     os.environ.update({"BDD_ROOT": str(tmp / "bdd100k"), "WORK_DIR": str(tmp / "work"), "RUNS_DIR": str(tmp / "runs")})
     subprocess.run([sys.executable, str(ROOT / "tests" / "make_synthetic_bdd.py"), str(tmp / "bdd100k")], check=True)
@@ -78,6 +81,21 @@ def main():
     frames.append({"name": "ghost_00000.jpg", "attributes": {"timeofday": "daytime", "weather": "clear"},
                    "labels": [{"category": "car", "box2d": {"x1": 10, "y1": 10, "x2": 200, "y2": 150}}]})
     det_train.write_text(json.dumps(frames))
+    # find_images: bdd100k_images_100k.zip unpacks to 100k/{train,val} WITHOUT an images/ parent
+    import copy
+    flat = tmp / "flat_layout"
+    for sp in ("train", "val"):
+        (flat / "100k" / sp).mkdir(parents=True, exist_ok=True)
+        shutil.copy(next((tmp / "bdd100k" / "images" / "100k" / sp).glob("*.jpg")), flat / "100k" / sp)
+        (flat / "labels" / "100k" / sp).mkdir(parents=True, exist_ok=True)       # decoy: no .jpg -> never picked
+        (flat / "labels" / "100k" / sp / "x.json").write_text("{}")
+    fcfg = copy.deepcopy(cfg)
+    fcfg["paths"]["bdd_root"] = str(flat)
+    for sp in ("train", "val"):
+        got = prepare_data.find_images(Paths(fcfg), sp)
+        assert got == flat / "100k" / sp, f"find_images({sp}) -> {got}"
+    shutil.rmtree(flat)
+
     prepare_data.run(cfg, overwrite=True)
     from pipeline import verify_data
     assert verify_data.run(cfg, sample=50, grid=8), "verify_data failed on clean synthetic data"
@@ -126,6 +144,14 @@ def main():
     assert len((paths.round_dir(1) / "E0_continue" / "train.txt").read_text().split()) == 40
     assert scores["unc_score"].gt(0).any() and len((paths.round_dir(1) / "E5_uncertainty" / "new_images.txt")
                                                    .read_text().split()) == 28
+    # class_weight_cap: rare -> no class heavier than the heaviest rare class (real BDD counts: train/car 63x -> ~16x)
+    summ = json.loads((paths.round_dir(1) / "mining" / "mining_summary.json").read_text(encoding="utf-8"))
+    cw = summ["class_weights"]
+    assert summ["class_weight_cap"] == "rare" and max(cw.values()) <= max(cw[c] for c in cfg["rare_classes"]) + 1e-4, cw
+    from pipeline.common import mining_class_weights
+    bdd_base = pd.DataFrame({"cls": np.repeat(np.arange(10), [12739, 648, 99839, 3898, 1701, 25, 406, 1047, 26908, 34449])})
+    w_bdd = mining_class_weights(bdd_base, cfg)
+    assert abs(w_bdd[5] - w_bdd[6]) < 1e-12 and 15 < w_bdd[5] / w_bdd[2] < 16 and abs(w_bdd.mean() - 1) < 1e-9, w_bdd
     # bootstrap: point estimate must reproduce pycocotools mAP exactly
     chk = sig[["slice", "exp", "mAP"]].drop_duplicates().merge(res[res["round"] == 1], on=["slice", "exp"],
                                                                 suffixes=("", "_eval"))
@@ -142,7 +168,7 @@ def main():
                     "Detection 2020", "`other vehicle`", "Tổng trùng = **0**", "D_test_hard", "Số box theo class"]:
         assert section in report, f"report missing: {section}"
     assert "| Không có file ảnh trên đĩa → bỏ | 1 | 0 |" in report, "missing-image count wrong"
-    assert not (ROOT / "docs" / "03b_chon_du_lieu_va_ly_do.md").exists() or "--export-doc" in sys.argv,         "smoke test must not write into docs/"
+    assert read_doc() == doc_before, "smoke test must not write into docs/03b_chon_du_lieu_va_ly_do.md"
     n_train = len((paths.round_dir(1) / "E3_mix70" / "train.txt").read_text().split())
     assert n_train == 40 and all(Path(p).exists() for p in (paths.round_dir(1) / "E3_mix70" / "train.txt").read_text().split())
 

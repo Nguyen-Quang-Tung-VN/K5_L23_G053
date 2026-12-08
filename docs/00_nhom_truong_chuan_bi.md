@@ -15,6 +15,9 @@
       và `bdd100k_drivable_maps.zip` (không dùng). Chia sẻ cho 4 thành viên (Người xem).
 - [x] Nhãn mới nhất `det_20` đã có trên Drive → **không cần** chạy `notebooks/00_download_bdd100k.ipynb`
       (notebook đó chỉ dùng khi thiếu nhãn det_20).
+      > ⚠️ File nhãn hợp lệ là `bdd100k_det_20_labels_trainval.zip` (**~53 MB**, chứa `det_train.json` + `det_val.json`).
+      > `bdd100k_det_20_labels.zip` (**~221 MB**) tải từ mirror Berkeley `dl.yf.io` bị **đóng gói sai** (bên trong là ảnh
+      > `test/*.jpg`, không có `.json` nhãn) → **không dùng**. Notebook 01 tự mở từng zip và chỉ dùng file chứa đủ 2 JSON.
 - [ ] Tạo thư mục nhóm **K5_L23_G053_shared** trên Drive của cậu, chia sẻ quyền **Người chỉnh sửa** cho 4 người:
 ```
 K5_L23_G053_shared/

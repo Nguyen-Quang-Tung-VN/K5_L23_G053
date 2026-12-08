@@ -175,13 +175,40 @@ def all_slices(images: pd.DataFrame, cfg) -> dict[str, pd.Series]:
     return out
 
 
-def class_weights(boxes: pd.DataFrame, n_classes: int, power: float) -> np.ndarray:
-    """w_c = (1/freq_c)^power, normalised so the mean over classes is 1."""
+def class_weights(boxes: pd.DataFrame, n_classes: int, power: float, cap=None,
+                  rare_ids: list[int] | None = None) -> np.ndarray:
+    """w_c = (1/freq_c)^power, normalised so the mean over classes is 1.
+
+    cap: None   -> no cap
+         "rare" -> no class may weigh more than the heaviest of rare_ids (stops an ultra-rare class such as
+                   BDD 'train', 25 boxes in D_base, from dominating: uncapped it weighs 63x 'car')
+         float  -> no class may weigh more than cap x the mean weight
+    After capping the weights are re-normalised to mean 1 (a global rescale: ranks between the uncapped
+    classes do not change).
+    """
     counts = np.bincount(boxes["cls"].to_numpy(), minlength=n_classes).astype(float)
     nonzero = counts[counts > 0]
     counts[counts == 0] = nonzero.min() if nonzero.size else 1.0  # unseen class -> treat as rarest
     w = (counts.sum() / (n_classes * counts)) ** power
-    return w / w.mean()
+    w = w / w.mean()
+    if cap is not None:
+        if cap == "rare":
+            if not rare_ids:
+                raise ValueError("class_weight_cap: rare needs rare_classes in the config")
+            limit = float(w[list(rare_ids)].max())
+        else:
+            limit = float(cap)
+        w = np.minimum(w, limit)
+        w = w / w.mean()
+    return w
+
+
+def mining_class_weights(boxes: pd.DataFrame, cfg) -> np.ndarray:
+    """class_weights() with the mining settings of the config (power + optional cap)."""
+    names = class_names(cfg)
+    mcfg = cfg["mining"]
+    rare_ids = [names.index(c) for c in cfg.get("rare_classes") or [] if c in names]
+    return class_weights(boxes, len(names), mcfg["class_weight_power"], mcfg.get("class_weight_cap"), rare_ids)
 
 
 # ----------------------------------------------------------------------------- results

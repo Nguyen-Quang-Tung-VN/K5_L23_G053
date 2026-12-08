@@ -54,13 +54,17 @@ def find_labels(paths: Paths, split: str) -> Path:
 
 
 def find_images(paths: Paths, split: str) -> Path:
+    """Image folder for 'train' / 'val': images/100k/{split} or 100k/{split} (how bdd100k_images_100k.zip unpacks)."""
     given = paths.images_train if split == "train" else paths.images_val
-    if given.exists():
+    if given.is_dir() and any(given.glob("*.jpg")):
         return given
-    for d in sorted(paths.bdd_root.rglob(split)):
-        if d.is_dir() and d.parent.name == "100k" and "images" in d.parts:
-            return d
-    raise SystemExit(f"No BDD100K {split} images found under {paths.bdd_root} (expected images/100k/{split}/*.jpg)")
+    hits = [d for d in sorted(paths.bdd_root.rglob(split))
+            if d.is_dir() and d.parent.name == "100k" and any(d.glob("*.jpg"))]
+    if hits:
+        hits.sort(key=lambda d: "images" not in d.parts)      # prefer images/100k/{split} when both exist
+        return hits[0]
+    raise SystemExit(f"No BDD100K {split} images found under {paths.bdd_root} "
+                     f"(expected images/100k/{split}/*.jpg or 100k/{split}/*.jpg)")
 
 
 def label_format(src: Path) -> str:
@@ -162,7 +166,7 @@ def add_image_stats(images: pd.DataFrame, boxes: pd.DataFrame, cfg) -> pd.DataFr
     out = images.merge(stats, left_on="name", right_index=True, how="left")
     num_cols = [c for c in stats.columns if c != "has_rare"]
     out[num_cols] = out[num_cols].fillna(0).astype(int)
-    out["has_rare"] = out["has_rare"].fillna(False).astype(bool)
+    out["has_rare"] = out["has_rare"].eq(True)              # NaN (image without boxes) -> False
     return out
 
 

@@ -19,9 +19,11 @@ raw = fn_weight · Σ_fn w_c + fp_weight · Σ_(fp_bg, fp_dup) w_c
     + cls_conf_weight · Σ_fp_cls w_c + loc_weight · Σ_tp_loose w_c
 hard_score = raw / sqrt(max(n_gt, 1))          # normalize: sqrt_gt
 w_c = (1 / tần_suất_class_trong_D_base)^0.5,  chuẩn hoá mean = 1   # class hiếm nặng hơn
+w_c = min(w_c, max_{c ∈ rare_classes} w_c), rồi chuẩn hoá lại       # class_weight_cap: rare
 ```
 **Bẫy 1 — ảnh đông vật thể:** không chuẩn hoá thì tập hard toàn phố đông → `sqrt_gt`.
 **Bẫy 2 — nhãn thiếu:** BDD có box thiếu nhãn → model đúng nhưng bị tính FP.
+**Bẫy 3 — class cực hiếm:** `train` chỉ 25 box trong D_base → w = 63× `car`, một box `train` báo nhầm đủ đẩy ảnh lên top → `class_weight_cap: rare` (không class nào nặng hơn `motorcycle`).
 → `pipeline/review.py` render top-200, nhóm chia nhau xem, điền `review_sheet.csv`
 (cột `label_issue`) để **ước lượng tỷ lệ nhãn nhiễu** — đưa con số vào báo cáo.
 

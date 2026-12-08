@@ -91,6 +91,8 @@ mining:
   cls_conf_weight: 1.0   # nhầm class
   loc_weight: 0.5        # box lệch
   class_weight_power: 0.5   # w_c = (1/freq_c)^power, chuẩn hoá mean=1
+  class_weight_cap: rare    # rare = không class nào nặng hơn class nặng nhất trong rare_classes (chặn 'train':
+                            #   chưa cap = 63x car, sau cap = ~16x) | null = không cap | số = trần x trung bình
   normalize: sqrt_gt     # none | sqrt_gt  (chống thiên vị ảnh đông vật thể)
   review_top_n: 200      # số ảnh top render ra để người kiểm tra nhãn nhiễu
   unc_conf_min: 0.10     # E5: điểm bất định KHÔNG cần nhãn, tính từ prediction có conf >= ngưỡng này
