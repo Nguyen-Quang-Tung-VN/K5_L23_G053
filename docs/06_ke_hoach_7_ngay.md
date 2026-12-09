@@ -31,4 +31,4 @@
 - Colab ngắt kết nối: `python -m pipeline.train_baseline --resume` / `run_round.py ... --resume`.
 - Ưu tiên GPU A100/L4. T4 → giảm `batch` xuống 16.
 - Notebook theo vai: `notebooks/01_prepare_and_verify_data.ipynb` (P4) → `02_train_baseline.ipynb` (P2)
-  → `03_round_experiments.ipynb` (mọi người) → `04_figures_and_demo.ipynb` (P5). Bàn giao M1: `docs/handoff_p2_hung.md`.
+  → `03a_lead_mine_and_winner.ipynb` (P4) → `03b_member_finetune.ipynb` (mọi người) → `04_figures_and_demo.ipynb` (P5). Bàn giao M1: `docs/handoff_p2_hung.md`.

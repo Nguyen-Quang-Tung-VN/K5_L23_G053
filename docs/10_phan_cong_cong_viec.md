@@ -36,7 +36,7 @@
 ### Ngày 2 — Phân tích baseline, chuẩn bị vòng 1
 - [x] **P2:** baseline xong → `evaluate --round 0 --exp baseline`. *Xong khi:* có `metrics_rows.csv` của baseline.
 - [ ] **P3:** đọc `edge_case_impact.csv` + `recall_breakdown.csv`, chốt top-3 edge case, điền `docs/02`. *Xong khi:* M2.
-- [ ] **P4:** `notebooks/03_round_experiments.ipynb` mục A1 (`run_round.py --round 1 --steps mine,build,review`). *Xong khi:* có 6 thư mục E0–E5 với `train.txt`; ghi `spearman_unc_vs_hard` vào `docs/07`.
+- [ ] **P4:** `notebooks/03a_lead_mine_and_winner.ipynb` mục 1 (`run_round.py --round 1 --steps mine,build,review`). *Xong khi:* có 6 thư mục E0–E5 với `train.txt`; ghi `spearman_unc_vs_hard` vào `docs/07`.
 - [ ] **P1:** kiểm tra `selection_summary.csv` — tập hard có nhiều ảnh night/class hiếm hơn pool không.
 - [ ] **P5:** `make_figures.py` → biểu đồ phân tích baseline vào slide.
 

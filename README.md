@@ -22,7 +22,8 @@ fine-tune trên *ảnh chọn ngẫu nhiên* không? Nên dùng 100% edge case h
 | [00_download_bdd100k.ipynb](notebooks/00_download_bdd100k.ipynb) | P4 Tùng (chỉ khi thiếu nhãn `det_20`) | CPU | Tải nhãn Detection 2020 về Drive |
 | [01_prepare_and_verify_data.ipynb](notebooks/01_prepare_and_verify_data.ipynb) | P4 Tùng, một lần | CPU | Chia dữ liệu → `verify_data` → `work.zip` (M1) |
 | [02_train_baseline.ipynb](notebooks/02_train_baseline.ipynb) | P2 Hưng | GPU | Train + eval baseline (M2) |
-| [03_round_experiments.ipynb](notebooks/03_round_experiments.ipynb) | Mọi người (mục A chỉ P4) | GPU | Đào, fine-tune E0–E5, winner, vòng 2 |
+| [03a_lead_mine_and_winner.ipynb](notebooks/03a_lead_mine_and_winner.ipynb) | Chỉ P4 (Tùng) | GPU | Đào (mine/build/review), chọn winner, vòng 2 |
+| [03b_member_finetune.ipynb](notebooks/03b_member_finetune.ipynb) | Mọi người (P1–P5) | GPU | Fine-tune & đánh giá thí nghiệm E0–E5 |
 | [04_figures_and_demo.ipynb](notebooks/04_figures_and_demo.ipynb) | P5 A Tuấn | CPU | Biểu đồ + demo |
 
 Dữ liệu gốc BDD100K: thư mục Drive `BDD100K` (link gửi qua nhóm chat, không để trong repo). Kết quả chung: thư mục Drive `K5_L23_G053_shared`.
@@ -69,7 +70,8 @@ build_phase_01/
 │   ├── 00_download_bdd100k.ipynb        (P4, CPU: tải nhãn det_20 khi thiếu)
 │   ├── 01_prepare_and_verify_data.ipynb (P4, CPU: chia dữ liệu + verify → work.zip)
 │   ├── 02_train_baseline.ipynb          (P2, GPU: baseline + edge case)
-│   ├── 03_round_experiments.ipynb       (mọi người, GPU: vòng thí nghiệm E0–E5)
+│   ├── 03a_lead_mine_and_winner.ipynb   (chỉ P4, GPU: mine, build, winner, vòng 2)
+│   ├── 03b_member_finetune.ipynb        (mọi người, GPU: fine-tune E0–E5)
 │   └── 04_figures_and_demo.ipynb        (P5: biểu đồ + demo)
 ├── tests/
 │   ├── make_synthetic_bdd.py  (tạo BDD giả nhỏ để thử pipeline không cần GPU)

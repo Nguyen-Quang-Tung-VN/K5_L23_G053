@@ -147,4 +147,4 @@ eval:
   max_det: 300
   imgsz: 640
   batch: 32
-  chunk: 1000          # số ảnh mỗi lần gọi predict (mine + eval); T4 / ít RAM -> 200 (run_round.py --chunk 200)
+  chunk: 32            # số ảnh mỗi lần gọi predict (mine + eval); 32 an toàn cho cả T4 16GB và L4 22GB

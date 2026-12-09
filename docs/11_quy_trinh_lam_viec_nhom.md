@@ -39,7 +39,8 @@ git push -u origin p3/tune-hard-score     # rồi mở Pull Request trên GitHub
    | `notebooks/00_download_bdd100k.ipynb` | P4 (chỉ khi thiếu nhãn `det_20`) | CPU |
    | `notebooks/01_prepare_and_verify_data.ipynb` | P4, một lần | CPU |
    | `notebooks/02_train_baseline.ipynb` | P2 | GPU |
-   | `notebooks/03_round_experiments.ipynb` | Mọi người — mục A chỉ P4 (`CONFIRM_LEAD`), mục B mỗi người một `EXP` | GPU |
+   | `notebooks/03a_lead_mine_and_winner.ipynb` | Chỉ P4 — Tùng (`CONFIRM_LEAD`): mine, build, winner, vòng 2 | GPU |
+   | `notebooks/03b_member_finetune.ipynb` | Mọi người — mỗi người một `EXP` (E0–E5) | GPU |
    | `notebooks/04_figures_and_demo.ipynb` | P5 | CPU |
 
    Ô đầu mỗi notebook ghi rõ người phụ trách, runtime, điều kiện, đầu ra, thời gian.
