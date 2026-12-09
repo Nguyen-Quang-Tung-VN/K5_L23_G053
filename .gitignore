@@ -9,3 +9,6 @@ runs/*
 __pycache__/
 .ipynb_checkpoints/
 reports/figures/*.png
+
+# figures rendered locally (make_figures.py --out figures)
+figures/*.png

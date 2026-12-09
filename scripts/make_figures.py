@@ -30,6 +30,7 @@ from pipeline.common import ROOT, Paths, class_names, collect_results, load_conf
 # Validated categorical order (fixed, never cycled) + diverging pair with gray midpoint.
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 TEXT, TEXT2, GRID, SURFACE = "#191919", "#666666", "#e6e6e6", "#ffffff"
+NOTE_ONLY_CLASSES = ["train"]   # too rare to mine (25 boxes in D_base, AP = 0): reported, not an edge case (docs/02)
 DIVERGING = LinearSegmentedColormap.from_list("div", ["#ec4647", "#efefef", "#257de0"])  # worse <- 0 -> better
 
 plt.rcParams.update({
@@ -40,9 +41,9 @@ plt.rcParams.update({
 })
 
 
-def save(fig, out: Path, name: str):
+def save(fig, out: Path, name: str, rect=None):
     out.mkdir(parents=True, exist_ok=True)
-    fig.tight_layout()
+    fig.tight_layout(rect=rect)
     fig.savefig(out / name, dpi=180)
     plt.close(fig)
     print("saved", out / name)
@@ -54,6 +55,8 @@ def fig_impact(paths: Paths, out: Path, top: int = 12):
         return
     d = pd.read_csv(f)
     d = d[(d["impact"] > 0) & (d["edge_case"] != "test_hard")]
+    dropped = d[(d["type"] == "class") & d["edge_case"].isin(NOTE_ONLY_CLASSES)]
+    d = d.drop(dropped.index)
     # two units -> two panels, never one shared axis
     panels = [("mAP bị mất (lát cắt ảnh + class)", d[d["type"].isin(["image_slice", "class"])]),
               ("recall bị mất (lát cắt box)", d[d["type"].str.startswith("box_")])]
@@ -67,7 +70,11 @@ def fig_impact(paths: Paths, out: Path, top: int = 12):
         ax.set_xlabel("impact")
         ax.set_title(title, fontsize=11)
     fig.suptitle("Edge case ảnh hưởng điểm nhiều nhất — baseline", x=0.01, ha="left", fontweight="bold")
-    save(fig, out, "01_edge_case_impact.png")
+    if len(dropped):
+        note = ", ".join(f"{r.edge_case} (AP = {r.value:.2f})" for r in dropped.itertuples())
+        fig.text(0.01, 0.005, f"Không hiển thị class quá hiếm, chỉ ghi chú: {note}", ha="left", va="bottom",
+                 fontsize=8, color=TEXT2)
+    save(fig, out, "01_edge_case_impact.png", rect=(0, 0.04, 1, 1) if len(dropped) else None)
 
 
 def fig_map(df: pd.DataFrame, out: Path, rnd: int):
@@ -79,7 +86,7 @@ def fig_map(df: pd.DataFrame, out: Path, rnd: int):
     piv = d.pivot_table(index="exp", columns="slice", values="mAP").reindex(index=exps, columns=slices)
     x = np.arange(len(exps))
     w = 0.8 / len(slices)
-    fig, ax = plt.subplots(figsize=(1.6 * len(exps) + 3, 4.2))
+    fig, ax = plt.subplots(figsize=(max(1.6 * len(exps) + 3, 7.5), 4.6))   # wide enough for the legend
     for i, s in enumerate(slices):
         ax.bar(x + (i - (len(slices) - 1) / 2) * w, piv[s], width=w - 0.02, color=SERIES[i], label=s)
     base = piv.loc["baseline", "all"] if "baseline" in piv.index else None
@@ -89,7 +96,7 @@ def fig_map(df: pd.DataFrame, out: Path, rnd: int):
     ax.grid(axis="x", visible=False)
     ax.set_ylabel("mAP@0.5:0.95")
     ax.set_title(f"mAP theo thí nghiệm — vòng {rnd}")
-    ax.legend(ncol=len(slices) + 1, loc="upper left", bbox_to_anchor=(0, -0.12))
+    ax.legend(ncol=3, loc="upper left", bbox_to_anchor=(0, -0.12))
     save(fig, out, "02_map_by_experiment.png")
 
 
