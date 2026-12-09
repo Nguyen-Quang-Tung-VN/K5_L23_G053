@@ -18,7 +18,7 @@
 | Ngày | Quyết định | Lý do / số liệu |
 |---|---|---|
 | | Top-3 edge case = | `edge_case_impact.csv` |
-| | Tỷ lệ nhãn nhiễu top-200 = | `review_sheet.csv` |
+| 10/12/2026 | Tỷ lệ nhãn nhiễu top-200 = `55.5%` (`111/200` ảnh lỗi nhãn GT: `50` thiếu nhãn, `41` lỗi/gộp/lệch box, `20` sai class) | `round_1/mining/review/review_sheet.csv` |
 | | Cấu hình thắng vòng 1 = | `round_1/winner.json` |
 | | Winner hơn E1_random có ý nghĩa? Δ = … [CI …] | `round_1/significance/bootstrap_ci.md` |
 | 09/12/2026 | Spearman(unc_score, hard_score) = `0.7413` (trên 20.000 ảnh `D_pool`) | `round_1/mining/mining_summary.json` |
@@ -35,3 +35,7 @@
   - `has_rare`: `67.07%` vs `20.69%` (+3.2×; gom được `1.070/1.315` box `rider`, `641/841` box `motorcycle`, `1.594/2.024` box `bicycle`).
   - `mean_n_small`: `16.36` vs `10.10` (+62%).
   - `timeofday=night`: `25.39%` vs `40.03%` (thấp hơn pool vì xe 2 bánh hiếm và cảnh nhiều vật nhỏ xuất hiện nhiều hơn vào ban ngày — điểm cần lưu ý khi phân tích).
+- **Đối chiếu các tập chọn `E0`–`E5` khác** (`selection_summary.csv`, P1 xác nhận): `E0_continue_new` = `0` ảnh mới (100% replay `4.000` ảnh dễ `D_base`); `E1_random_new` bám phân phối gốc (`has_rare=21.17%`, `night=39.87%`, `mean_n_small=10.10`); tỷ lệ `has_rare` tăng dần khi cô đặc top-hard (`E2_hard100`: `58.40%` → `E3_mix70`: `67.07%` → `E4_mix50`: `73.85%`); `E5_uncertainty_new` đạt `has_rare=57.71%` và `mean_n_small=16.78` dù không dùng nhãn GT.
+- **Kiểm tra trực quan Top-200 ảnh điểm khó cao nhất** (`round_1/mining/review/review_sheet.csv`, P1 chấm mắt 200/200 ảnh):
+  - **Tỷ lệ nhãn nhiễu BDD100K = `55.5%` (`111/200` ảnh có `label_issue=y`; `89/200` = `44.5%` là ca khó thật do mô hình)**; phân theo bậc hạng: Top-50 = `54.0%` (`27/50`), Top-100 = `58.0%` (`58/100`).
+  - **Cơ cấu 111 ảnh nhiễu nhãn:** `50` ảnh (`25.0%`) thiếu box GT thật (người đi bộ, xe đạp, ô tô, xe tải, biển cấm đỗ, đèn tín hiệu) làm dự đoán đúng bị phạt `fp_bg`; `41` ảnh (`20.5%`) lỗi khung bao (gộp nhiều vật vào 1 box rộng, cắt cụt chỉ khoanh chấm đèn/nóc xe làm trượt `IoU < 0.50`, hoặc vẽ trùng box); `20` ảnh (`10.0%`) gán sai class (hành khách trên xe buýt 2 tầng mui trần gán `rider`, đám đông người đi bộ gán `car`, xe tải/xe buýt lớn gán `car`, mô tô gán `bicycle`, bóng phản chiếu kính gán `car`). Kết quả giải thích vì sao cần pha ảnh dễ (`E3`/`E4`) và lọc nhiễu ở Vòng 2.

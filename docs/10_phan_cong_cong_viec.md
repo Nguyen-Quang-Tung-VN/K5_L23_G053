@@ -37,7 +37,7 @@
 - [x] **P2:** baseline xong → `evaluate --round 0 --exp baseline`. *Xong khi:* có `metrics_rows.csv` của baseline.
 - [ ] **P3:** đọc `edge_case_impact.csv` + `recall_breakdown.csv`, chốt top-3 edge case, điền `docs/02`. *Xong khi:* M2.
 - [x] **P4:** `notebooks/03a_lead_mine_and_winner.ipynb` mục 1 (`run_round.py --round 1 --steps mine,build,review`). *Xong khi:* có 6 thư mục E0–E5 với `train.txt` trên Drive; ghi `spearman_unc_vs_hard = 0.7413` vào `docs/07`.
-- [ ] **P1:** kiểm tra `selection_summary.csv` — xác nhận `has_rare` (`67.07%` vs `20.69%`), `mean_n_small` (`16.36` vs `10.10`), `night` (`25.39%` vs `40.03%`).
+- [x] **P1:** kiểm tra `selection_summary.csv` — xác nhận `has_rare` (`67.07%` vs `20.69%`), `mean_n_small` (`16.36` vs `10.10`), `night` (`25.39%` vs `40.03%`).
 - [ ] **P5:** `make_figures.py` → upload các PNG baseline lên Drive `figures/` và đưa vào slide.
 *(Nhắc P3 Thế Anh: rà soát & tick mục chốt `docs/02_edge_cases.md`.)*
 
@@ -77,8 +77,8 @@
 | Ngày | P1 | P2 | P3 | P4 | P5 | Vướng mắc |
 |---|---|---|---|---|---|---|
 | 1 | ✔ Duyệt báo cáo chia dữ liệu, xác nhận 4 tiêu chí M1 | ⏳ Đang train baseline (60 epoch) | ✔ Đọc `matching`/`mine`/`review`; đề xuất cap trọng số class `train` → đã thêm `class_weight_cap: rare` | ✔ M1 xong; kiểm tra `evaluate`/`significance`/`run_round` trên dữ liệu giả (sửa lỗi khi model không ra dự đoán nào) | ✔ Kiểm tra 6 biểu đồ + `build_ui` (Gradio) trên dữ liệu giả; dàn ý slide `docs/slide_outline.md` (slide 1–6 xong, 7–10 chờ số liệu) | Bản sửa `find_images`, chọn zip nhãn, cap trọng số chưa push lên `main` |
-| 2 | | ✔ Xong baseline 60 epoch + eval D_test, mAP=25.19% | | ✔ Xong mine,build,review vòng 1, 6 thư mục E0–E5 đã lên Drive, spearman=0.7413; đang chạy xong E3_mix70 | | |
-| 3 | | | | | | |
+| 2 | ✔ Duyệt `selection_summary.csv` (E0–E5 khớp số liệu) | ✔ Xong baseline 60 epoch + eval D_test, mAP=25.19% | | ✔ Xong mine,build,review vòng 1, 6 thư mục E0–E5 đã lên Drive, spearman=0.7413; đang chạy xong E3_mix70 | | |
+| 3 | ✔ Chấm mắt 200/200 ảnh `review_sheet.csv` (nhãn nhiễu = 55.5%, đã up Drive); ⏳ Chờ số `E0_continue` | | | | | |
 | 4 | | | | | | |
 | 5 | | | | | | |
 | 6 | | | | | | |
