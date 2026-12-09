@@ -8,7 +8,7 @@
 | 09/12/2026 | 0 | baseline | yolo26s.pt | 10000 | – | 25.19 | 46.12 | 24.92 | 22.64 | 16.72 | 16.40 | 3.40 h | Hưng | T4 batch=16, 60 epochs |
 | | 1 | E0_continue | baseline | 0 | 4000 | | | | | | | | | đối chứng, không thể thắng |
 | | 1 | E1_random | baseline | 4000 | 0 | | | | | | | | | |
-| | 1 | E2_hard100 | baseline | 4000 | 0 | | | | | | | | | |
+| 10/12/2026 | 1 | E2_hard100 | baseline | 4000 | 0 | 27.02 | 48.75 | 26.87 | 24.81 | 19.42 | 19.96 | 0.97 h | Thế Anh | RTX 2000 Ada batch=16, 40 epochs (best ep 32) |
 | | 1 | E3_mix70 | baseline | 2800 | 1200 | | | | | | | | | |
 | | 1 | E4_mix50 | baseline | 2000 | 2000 | | | | | | | | | |
 | | 1 | E5_uncertainty | baseline | 2800 | 1200 | | | | | | | | | chọn không cần nhãn |

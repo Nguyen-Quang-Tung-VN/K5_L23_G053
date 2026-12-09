@@ -78,7 +78,7 @@
 |---|---|---|---|---|---|---|
 | 1 | ✔ Duyệt báo cáo chia dữ liệu, xác nhận 4 tiêu chí M1 | ⏳ Đang train baseline (60 epoch) | ✔ Đọc `matching`/`mine`/`review`; đề xuất cap trọng số class `train` → đã thêm `class_weight_cap: rare` | ✔ M1 xong; kiểm tra `evaluate`/`significance`/`run_round` trên dữ liệu giả (sửa lỗi khi model không ra dự đoán nào) | ✔ Kiểm tra 6 biểu đồ + `build_ui` (Gradio) trên dữ liệu giả; dàn ý slide `docs/slide_outline.md` (slide 1–6 xong, 7–10 chờ số liệu) | Bản sửa `find_images`, chọn zip nhãn, cap trọng số chưa push lên `main` |
 | 2 | | ✔ Xong baseline 60 epoch + eval D_test, mAP=25.19% | ✔ Duyệt & chốt docs/02_edge_cases.md (đóng M2) | ✔ Xong mine,build,review vòng 1, 6 thư mục E0–E5 đã lên Drive, spearman=0.7413; đang chạy xong E3_mix70 | | |
-| 3 | | | | | | |
+| 3 | | | ✔ Xong train+eval E2_hard100 (mAP=27.02%, mAP50=48.75%, test_hard=26.87%, night=24.81%; đã up Drive) | | | |
 | 4 | | | | | | |
 | 5 | | | | | | |
 | 6 | | | | | | |
