@@ -162,7 +162,7 @@ def run(cfg: dict, weights, rnd: int, exp: str, preds: pd.DataFrame | None = Non
         else:
             preds = predict_images(weights, [paths.image_path("test", n) for n in images["name"]],
                                    imgsz=ecfg["imgsz"], conf=ecfg["conf"], max_det=ecfg["max_det"],
-                                   batch=ecfg["batch"])
+                                   batch=ecfg["batch"], chunk=ecfg.get("chunk", 1000))
             save_preds(preds, pred_file)
     else:
         save_preds(preds, pred_file)  # keep a copy: pipeline.significance needs every model's test predictions

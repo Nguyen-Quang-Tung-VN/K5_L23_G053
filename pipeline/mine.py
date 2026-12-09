@@ -107,7 +107,7 @@ def run(cfg: dict, rnd: int, weights=None, exclude: set | None = None, preds: pd
                 raise ValueError("weights required to predict on pool")
             img_paths = [paths.image_path("pool", n) for n in images["name"]]
             preds = predict_images(weights, img_paths, imgsz=ecfg["imgsz"], conf=mcfg["pred_conf_save"],
-                                   max_det=ecfg["max_det"], batch=ecfg["batch"])
+                                   max_det=ecfg["max_det"], batch=ecfg["batch"], chunk=ecfg.get("chunk", 1000))
             save_preds(preds, pred_file)
     else:
         save_preds(preds, pred_file)

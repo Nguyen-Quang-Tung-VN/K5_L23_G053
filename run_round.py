@@ -6,6 +6,7 @@ Examples:
   python run_round.py --round 1                                   # whole round, all experiments
   python run_round.py --round 1 --steps mine,build,review         # one person prepares data for everyone
   python run_round.py --round 1 --steps train,eval --exp E2_hard100   # each Colab account trains one exp
+  python run_round.py --round 1 --steps train,eval --exp E1_random --batch 16 --chunk 200   # T4 (16 GB)
   python run_round.py --round 1 --steps winner,significance       # pick the best config + 95% CIs
   python run_round.py --round 2                                   # starts from round-1 winner, skips used images
 """
@@ -76,9 +77,16 @@ def main():
     ap.add_argument("--exp", help="comma-separated subset of experiments (for parallel Colab accounts)")
     ap.add_argument("--init", help="override init weights")
     ap.add_argument("--resume", action="store_true", help="resume an interrupted fine-tune")
+    ap.add_argument("--batch", type=int, help="override finetune.batch (T4 / CUDA OOM -> 16); ignored by --resume")
+    ap.add_argument("--chunk", type=int, help="override eval.chunk = images per predict call in mine/eval "
+                                              "(T4 / low RAM -> 200)")
     a = ap.parse_args()
 
     cfg = load_config(a.config)
+    if a.batch:
+        cfg["finetune"]["batch"] = a.batch
+    if a.chunk:
+        cfg["eval"]["chunk"] = a.chunk
     paths = Paths(cfg)
     rnd = a.round
     steps = [s.strip() for s in a.steps.split(",")]
@@ -89,7 +97,8 @@ def main():
     if a.exp:
         exps = [e for e in exps if e in a.exp.split(",")] or a.exp.split(",")
     w0 = Path(a.init) if a.init else init_weights(paths, rnd)
-    print(f"=== round {rnd} | init={w0} | experiments={exps} | steps={steps}")
+    print(f"=== round {rnd} | init={w0} | experiments={exps} | steps={steps} | "
+          f"finetune.batch={cfg['finetune']['batch']} eval.chunk={cfg['eval'].get('chunk', 1000)}")
 
     if "mine" in steps:
         mine.run(cfg, rnd, weights=w0, exclude=used_images(paths, rnd))

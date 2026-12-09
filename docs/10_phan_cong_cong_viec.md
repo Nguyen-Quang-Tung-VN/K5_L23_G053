@@ -28,17 +28,21 @@
 - [ ] **Cả nhóm:** họp khởi động 9:00; mở notebook của vai mình, chạy ô Setup rồi `!python tests/smoke_test.py` (phải in `SMOKE TEST PASSED`).
 - [x] **P4 (Tùng):** chạy `notebooks/01_prepare_and_verify_data.ipynb`: giải nén BDD, `prepare_data --link-mode copy --export-doc`, `verify_data` (PASSED), zip `work.zip` lên Drive nhóm, commit `docs/03b_chon_du_lieu_va_ly_do.md`, gửi checklist M1 cho Hưng. *Xong khi:* M1.
 - [x] **P1 (Học):** cùng P4 đọc `data_selection_report.md`: số ảnh 4 bộ, tỷ lệ night giữa các bộ lệch < 1 điểm %, tổng trùng = 0, nhãn đọc được là `det_20`. *Xong khi:* xác nhận trong nhóm chat.
-- [ ] **P2:** ngay khi có M1 → `notebooks/02_train_baseline.ipynb` theo `docs/handoff_p2_hung.md` (60 epoch). Theo dõi, `--resume` nếu ngắt. *Xong khi:* training đang chạy ổn.
+- [x] **P2:** ngay khi có M1 → `notebooks/02_train_baseline.ipynb` theo `docs/handoff_p2_hung.md` (60 epoch). Theo dõi, `--resume` nếu ngắt. *Xong khi:* training đang chạy ổn.
 - [x] **P3:** đọc kỹ `matching.py`, `mine.py`; thử `review.py` trên kết quả smoke test. *Xong khi:* giải thích được công thức `hard_score` cho nhóm.
 - [x] **P4 (Tùng):** sau M1 đọc kỹ `evaluate.py`, `run_round.py`; chuẩn bị bảng `docs/07`. *Xong khi:* chạy được `evaluate` trên dữ liệu giả.
 - [x] **P5:** dựng khung demo (`demo/app.py --share`), khung slide (mở đầu, ứng dụng thực tế `docs/08`). *Xong khi:* link demo mở được.
 
 ### Ngày 2 — Phân tích baseline, chuẩn bị vòng 1
-- [ ] **P2:** baseline xong → `evaluate --round 0 --exp baseline`. *Xong khi:* có `metrics_rows.csv` của baseline.
+- [x] **P2:** baseline xong → `evaluate --round 0 --exp baseline`. *Xong khi:* có `metrics_rows.csv` của baseline.
 - [ ] **P3:** đọc `edge_case_impact.csv` + `recall_breakdown.csv`, chốt top-3 edge case, điền `docs/02`. *Xong khi:* M2.
 - [ ] **P4:** `notebooks/03_round_experiments.ipynb` mục A1 (`run_round.py --round 1 --steps mine,build,review`). *Xong khi:* có 6 thư mục E0–E5 với `train.txt`; ghi `spearman_unc_vs_hard` vào `docs/07`.
 - [ ] **P1:** kiểm tra `selection_summary.csv` — tập hard có nhiều ảnh night/class hiếm hơn pool không.
 - [ ] **P5:** `make_figures.py` → biểu đồ phân tích baseline vào slide.
+
+> ⚠️ **Trước Ngày 3:** mỗi người kiểm tra loại GPU của tài khoản Colab mình trước khi chạy `E0`–`E5`.
+> T4 (16 GB) cần `batch=16` và `chunk` nhỏ hơn (baseline đã chạy T4 với batch=16); A100/L4 giữ `batch=32`.
+> Notebook 03 mục B tự chọn theo GPU: `run_round.py ... --batch 16 --chunk 200` trên T4. Báo `CUDA out of memory` → `--batch 8`.
 
 ### Ngày 3 — Chạy 6 thí nghiệm song song
 - [ ] **P1:** bật `run_round.py --round 1 --steps train,eval --exp E0_continue` (chạy nền), trong lúc chờ review top-200 ảnh khó (`round_1/mining/review/`), điền cột `label_issue` trong `review_sheet.csv`, tính tỷ lệ nhãn nhiễu.
@@ -72,7 +76,7 @@
 | Ngày | P1 | P2 | P3 | P4 | P5 | Vướng mắc |
 |---|---|---|---|---|---|---|
 | 1 | ✔ Duyệt báo cáo chia dữ liệu, xác nhận 4 tiêu chí M1 | ⏳ Đang train baseline (60 epoch) | ✔ Đọc `matching`/`mine`/`review`; đề xuất cap trọng số class `train` → đã thêm `class_weight_cap: rare` | ✔ M1 xong; kiểm tra `evaluate`/`significance`/`run_round` trên dữ liệu giả (sửa lỗi khi model không ra dự đoán nào) | ✔ Kiểm tra 6 biểu đồ + `build_ui` (Gradio) trên dữ liệu giả; dàn ý slide `docs/slide_outline.md` (slide 1–6 xong, 7–10 chờ số liệu) | Bản sửa `find_images`, chọn zip nhãn, cap trọng số chưa push lên `main` |
-| 2 | | | | | | |
+| 2 | | ✔ Xong baseline 60 epoch + eval D_test, mAP=25.19% | | | | |
 | 3 | | | | | | |
 | 4 | | | | | | |
 | 5 | | | | | | |
