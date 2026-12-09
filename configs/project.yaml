@@ -101,7 +101,7 @@ mining:
 # 4. Fine-tune + ma trận thí nghiệm
 # ---------------------------------------------------------------------
 finetune:
-  epochs: 20
+  epochs: 40
   optimizer: SGD       # đặt rõ: 'auto' của Ultralytics sẽ bỏ qua lr0
   lr0: 0.001           # ~1/10 lr khi train từ đầu
   lrf: 0.1
@@ -110,7 +110,7 @@ finetune:
   freeze: null         # 10 = freeze backbone (ablation)
   imgsz: 640
   batch: 32
-  patience: 10
+  patience: 15
   workers: 8
 
 budget_k: 4000         # số ảnh fine-tune, CỐ ĐỊNH giữa các thí nghiệm

@@ -27,6 +27,7 @@
 | Ngày | Khoá | Cũ → Mới | Lý do |
 |---|---|---|---|
 | 2026-12-09 | `mining.class_weight_cap` | (không có) → `rare` | Trên D_base thật, class `train` (25 box) có w = 5,21 = 63× `car`, chiếm 52% tổng trọng số; một dự đoán `train` báo nhầm lấn át cả `hard_score` lẫn `unc_score`. Cap bằng class hiếm nặng nhất (`motorcycle`) → `train` ≈ 16× `car`; thứ hạng giữa 9 class còn lại không đổi (P3) |
+| 2026-12-09 | `finetune.epochs` / `patience` | `20` → `40` / `10` → `15` | Tăng số epoch fine-tune lên 40 (và `patience=15`) để mô hình hội tụ đủ trước khi đánh giá Vòng 1 |
 
 ## Ghi chú Vòng 1 (Mining & Selection)
 - **Tương quan `unc_score` vs `hard_score`:** `spearman_unc_vs_hard = 0.7413` trên 20.000 ảnh `D_pool` — cho thấy chọn ảnh không cần nhãn (`E5_uncertainty`) bám khá sát độ khó thật.

@@ -38,7 +38,7 @@ w_c = min(w_c, max_{c ∈ rare_classes} w_c), rồi chuẩn hoá lại       # c
 | ID | Ảnh mới từ pool | Ảnh dễ (replay D_base) | Cần nhãn pool để chọn? | Mục đích |
 |---|---|---|---|---|
 | baseline | — | — | — | Mốc |
-| **E0_continue** | 0 | 4.000 | — | **Đối chứng "chỉ train thêm"**: fine-tune thêm 20 epoch lr nhỏ có tự tăng điểm không? |
+| **E0_continue** | 0 | 4.000 | — | **Đối chứng "chỉ train thêm"**: fine-tune thêm 40 epoch lr nhỏ có tự tăng điểm không? |
 | **E1_random** | 4.000 random | 0 | không | **Đối chứng bắt buộc**: thêm dữ liệu nhưng không chọn lọc |
 | E2_hard100 | 4.000 hard | 0 | **có** | Phương pháp 1 |
 | E3_mix70 | 2.800 hard | 1.200 | **có** | Phương pháp 2 (70:30) |
@@ -85,7 +85,7 @@ python run_round.py --round 1 --steps significance     # hoặc: python -m pipel
 
 ## 5. Cấu hình fine-tune (`configs/project.yaml → finetune`)
 - Khởi tạo từ `best.pt` của model trước. `optimizer: SGD` (đặt rõ, vì `auto` bỏ qua lr0).
-- `lr0 = 0.001` (~1/10), `lrf = 0.1`, 20 epoch, warmup 1, mosaic bật, `close_mosaic: 3`.
+- `lr0 = 0.001` (~1/10), `lrf = 0.1`, 40 epoch, warmup 1, mosaic bật, `close_mosaic: 3`.
 - Ablation phụ (nếu dư thời gian): `freeze: 10` (freeze backbone).
 - `imgsz: 640` cố định mọi thí nghiệm.
 
