@@ -17,7 +17,7 @@
 ## Quyết định
 | Ngày | Quyết định | Lý do / số liệu |
 |---|---|---|
-| | Top-3 edge case = | `edge_case_impact.csv` |
+| 09/12/2026 | Top-3 edge case = (1) Vật nhỏ (`size=small`), (2) Vật bị che khuất (`occluded=True`), (3) Ban đêm (`night`) + xe 2 bánh (`motorcycle`/`rider`/`bicycle`) | `edge_case_impact.csv` |
 | | Tỷ lệ nhãn nhiễu top-200 = | `review_sheet.csv` |
 | | Cấu hình thắng vòng 1 = | `round_1/winner.json` |
 | | Winner hơn E1_random có ý nghĩa? Δ = … [CI …] | `round_1/significance/bootstrap_ci.md` |
