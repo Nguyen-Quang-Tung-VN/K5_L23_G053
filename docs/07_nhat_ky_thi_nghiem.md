@@ -6,7 +6,7 @@
 | Ngày | Vòng | Exp | Init | Ảnh mới | Ảnh dễ | mAP | mAP50 | mAP test_hard | mAP night | AP rider | AP motor | GPU giờ | Người chạy | Ghi chú |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 09/12/2026 | 0 | baseline | yolo26s.pt | 10000 | – | 25.19 | 46.12 | 24.92 | 22.64 | 16.72 | 16.40 | 3.40 h | Hưng | T4 batch=16, 60 epochs |
-| | 1 | E0_continue | baseline | 0 | 4000 | | | | | | | | | đối chứng, không thể thắng |
+| 10/12/2026 | 1 | E0_continue | baseline | 0 | 4000 | 25.05 | 46.00 | 24.82 | 22.57 | 16.44 | 16.08 | 0.70 h | Học | đối chứng, không thể thắng; RTX 2060 SUPER batch=16, 40 epochs (early stop ep 16, best ep 1) |
 | | 1 | E1_random | baseline | 4000 | 0 | | | | | | | | | |
 | | 1 | E2_hard100 | baseline | 4000 | 0 | | | | | | | | | |
 | | 1 | E3_mix70 | baseline | 2800 | 1200 | | | | | | | | | |

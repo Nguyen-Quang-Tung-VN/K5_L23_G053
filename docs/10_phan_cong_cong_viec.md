@@ -46,7 +46,7 @@
 > Notebook 03 mục B tự chọn theo GPU: `run_round.py ... --batch 16 --chunk 200` trên T4. Báo `CUDA out of memory` → `--batch 8`.
 
 ### Ngày 3 — Chạy 6 thí nghiệm song song
-- [ ] **P1:** bật `run_round.py --round 1 --steps train,eval --exp E0_continue` (chạy nền), trong lúc chờ review top-200 ảnh khó (`round_1/mining/review/`), điền cột `label_issue` trong `review_sheet.csv`, tính tỷ lệ nhãn nhiễu.
+- [x] **P1:** bật `run_round.py --round 1 --steps train,eval --exp E0_continue` (chạy nền), trong lúc chờ review top-200 ảnh khó (`round_1/mining/review/`), điền cột `label_issue` trong `review_sheet.csv`, tính tỷ lệ nhãn nhiễu.
 - [ ] **P2:** `run_round.py --round 1 --steps train,eval --exp E1_random`
 - [ ] **P3:** `run_round.py --round 1 --steps train,eval --exp E2_hard100`, xong thì `--exp E5_uncertainty` (ai rảnh GPU trước thì nhận E5)
 - [ ] **P4:** `run_round.py --round 1 --steps train,eval --exp E3_mix70`
@@ -78,7 +78,7 @@
 |---|---|---|---|---|---|---|
 | 1 | ✔ Duyệt báo cáo chia dữ liệu, xác nhận 4 tiêu chí M1 | ⏳ Đang train baseline (60 epoch) | ✔ Đọc `matching`/`mine`/`review`; đề xuất cap trọng số class `train` → đã thêm `class_weight_cap: rare` | ✔ M1 xong; kiểm tra `evaluate`/`significance`/`run_round` trên dữ liệu giả (sửa lỗi khi model không ra dự đoán nào) | ✔ Kiểm tra 6 biểu đồ + `build_ui` (Gradio) trên dữ liệu giả; dàn ý slide `docs/slide_outline.md` (slide 1–6 xong, 7–10 chờ số liệu) | Bản sửa `find_images`, chọn zip nhãn, cap trọng số chưa push lên `main` |
 | 2 | ✔ Duyệt `selection_summary.csv` (E0–E5 khớp số liệu) | ✔ Xong baseline 60 epoch + eval D_test, mAP=25.19% | | ✔ Xong mine,build,review vòng 1, 6 thư mục E0–E5 đã lên Drive, spearman=0.7413; đang chạy xong E3_mix70 | | |
-| 3 | ✔ Chấm mắt 200/200 ảnh `review_sheet.csv` (nhãn nhiễu = 55.5%, đã up Drive); ⏳ Chờ số `E0_continue` | | | | | |
+| 3 | ✔ Xong train+eval `E0_continue` (`mAP=25.05%`, `mAP50=46.00%`, `test_hard=24.82%`, `night=22.57%`) + chấm mắt 200/200 ảnh `review_sheet.csv` (nhãn nhiễu = `55.5%`; đã đồng bộ Drive) | | | | | |
 | 4 | | | | | | |
 | 5 | | | | | | |
 | 6 | | | | | | |
