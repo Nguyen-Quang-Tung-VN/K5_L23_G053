@@ -204,9 +204,13 @@ def main():
     ap.add_argument("--weights", required=True)
     ap.add_argument("--round", type=int, required=True)
     ap.add_argument("--exp", required=True)
+    ap.add_argument("--chunk", type=int, help="override eval.chunk (low RAM/VRAM -> 16)")
     ap.add_argument("--repredict", action="store_true")
     a = ap.parse_args()
-    run(load_config(a.config), a.weights, a.round, a.exp, repredict=a.repredict)
+    cfg = load_config(a.config)
+    if a.chunk:
+        cfg["eval"]["chunk"] = a.chunk
+    run(cfg, a.weights, a.round, a.exp, repredict=a.repredict)
 
 
 if __name__ == "__main__":

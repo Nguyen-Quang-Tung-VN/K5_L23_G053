@@ -13,6 +13,7 @@ Examples:
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 from pathlib import Path
 
@@ -99,6 +100,10 @@ def main():
         cfg["finetune"]["workers"] = a.workers
     paths = Paths(cfg)
     rnd = a.round
+    rcfg = (cfg.get("rounds") or {}).get(rnd) or {}
+    for k in ("lr0", "epochs", "patience", "batch", "imgsz"):
+        if rcfg.get(k) is not None and not (k == "batch" and a.batch):
+            cfg["finetune"][k] = rcfg[k]
     steps = [s.strip() for s in a.steps.split(",")]
     unknown = set(steps) - set(ALL_STEPS)
     if unknown:
@@ -108,10 +113,21 @@ def main():
         exps = [e for e in exps if e in a.exp.split(",")] or a.exp.split(",")
     w0 = Path(a.init) if a.init else init_weights(paths, rnd)
     print(f"=== round {rnd} | init={w0} | experiments={exps} | steps={steps} | "
+          f"imgsz={cfg['finetune']['imgsz']} lr0={cfg['finetune']['lr0']} "
           f"finetune.batch={cfg['finetune']['batch']} eval.chunk={cfg['eval'].get('chunk', 1000)}")
+
+    def _free_mem():
+        gc.collect()
+        try:
+            import torch
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except Exception:
+            pass
 
     if "mine" in steps:
         mine.run(cfg, rnd, weights=w0, exclude=used_images(paths, rnd))
+        _free_mem()
     if "build" in steps:
         scores = pd.read_csv(paths.round_dir(rnd) / "mining" / "hard_scores.csv")
         for e in exps:
@@ -121,9 +137,11 @@ def main():
     if "train" in steps:
         for e in exps:
             finetune.run(cfg, rnd, e, w0, resume=a.resume)
+            _free_mem()
     if "eval" in steps:
         for e in exps:
             evaluate.run(cfg, finetune.exp_weights(paths, rnd, e), rnd, e)
+            _free_mem()
     if "winner" in steps:
         pick_winner(cfg, paths, rnd)
     if "significance" in steps:

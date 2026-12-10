@@ -57,12 +57,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default="configs/project.yaml")
     ap.add_argument("--weights", help="path to .pt weights (default: highest-mAP local model)")
-    ap.add_argument("--imgsz", type=int, default=640)
+    ap.add_argument("--imgsz", type=int, default=None, help="override inference imgsz (default: cfg['eval']['imgsz'])")
     ap.add_argument("--runs", type=int, default=100)
     ap.add_argument("--warmup", type=int, default=15)
     a = ap.parse_args()
 
     cfg = load_config(a.config)
+    if a.imgsz is None:
+        a.imgsz = int(cfg["eval"]["imgsz"])
     paths = Paths(cfg)
     if a.weights:
         w_path = Path(a.weights).resolve()

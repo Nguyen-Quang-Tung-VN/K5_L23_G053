@@ -8,6 +8,7 @@ Usage:
 """
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -59,14 +60,32 @@ def draw_boxes_bgr(img_bgr, gt_df, pr_df, names, conf_thr=0.30, highlight_fp_mas
 
 def make_rescued_grid(cfg, paths: Paths, out_fig: Path):
     names = class_names(cfg)
-    rc_csv = paths.runs / "diagnostics" / "rescued_cases_R1_E2_hard100.csv"
-    if not rc_csv.exists():
-        print("[skip] rescued_cases_R1_E2_hard100.csv missing")
-        return
+    diag = paths.runs / "diagnostics"
+    ps_csv = diag / "plasticity_stability_gate.csv"
+    win_tag = None
+    win_rnd, win_exp = 1, "E2_hard100"
+    if ps_csv.exists():
+        ps = pd.read_csv(ps_csv)
+        non_base = ps[ps["round"] > 0].sort_values("mAP_all", ascending=False)
+        for _, r in non_base.iterrows():
+            cand_tag = f"R{int(r['round'])}_{r['exp']}"
+            if (diag / f"rescued_cases_{cand_tag}.csv").exists():
+                win_tag = cand_tag
+                win_rnd, win_exp = int(r["round"]), str(r["exp"])
+                break
+    if win_tag is None:
+        cands = sorted(diag.glob("rescued_cases_*.csv"))
+        if not cands:
+            print("[skip] no rescued_cases_*.csv found")
+            return
+        win_tag = cands[-1].stem.replace("rescued_cases_", "")
+        win_rnd = int(win_tag.split("_")[0][1:])
+        win_exp = win_tag.split("_", 1)[1]
+    rc_csv = diag / f"rescued_cases_{win_tag}.csv"
     rc = pd.read_csv(rc_csv)
     _, test_boxes = load_split(paths, "test")
     base_pr = load_preds(paths.runs / "baseline" / "eval" / "preds_test.csv.gz")
-    win_pr = load_preds(paths.round_dir(1) / "E2_hard100" / "eval" / "preds_test.csv.gz")
+    win_pr = load_preds(paths.round_dir(win_rnd) / win_exp / "eval" / "preds_test.csv.gz")
 
     # Select 4 diverse top rescued showcase images: night+VRU, rain_snow, crowded VRU, overall top
     picks = []
@@ -99,7 +118,7 @@ def make_rescued_grid(cfg, paths: Paths, out_fig: Path):
         bar = np.full((34, w_half * 2, 3), (24, 30, 44), dtype=np.uint8)
         cv2.putText(bar, f"BASELINE M0 | {nm} [{r_meta['timeofday']}/{r_meta['weather']}] | {len(b_sub)} pred",
                     (10, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.56, (220, 226, 240), 1, cv2.LINE_AA)
-        cv2.putText(bar, f"R1 E2_hard100 | Rescued +{int(r_meta['rescued'])} FN->TP (Net {int(r_meta['net_rescued']):+d}, VRU {int(r_meta['net_rescued_vru']):+d})",
+        cv2.putText(bar, f"{win_tag} | Rescued +{int(r_meta['rescued'])} FN->TP (Net {int(r_meta['net_rescued']):+d}, VRU {int(r_meta['net_rescued_vru']):+d})",
                     (w_half + 10, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.56, (100, 240, 180), 1, cv2.LINE_AA)
         pair = np.hstack([left, right])
         cv2.line(pair, (w_half, 0), (w_half, h_row), (255, 255, 255), 2)
@@ -186,9 +205,13 @@ def make_suspected_noise_grid_and_cvat(cfg, paths: Paths, out_fig: Path):
 
 
 def main():
-    cfg = load_config(ROOT / "configs" / "project.yaml")
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--config", default="configs/project.yaml")
+    ap.add_argument("--out", default=str(ROOT / "reports" / "figures"))
+    a = ap.parse_args()
+    cfg = load_config(a.config)
     paths = Paths(cfg)
-    out_fig = ROOT / "reports" / "figures"
+    out_fig = Path(a.out)
     out_fig.mkdir(parents=True, exist_ok=True)
     make_rescued_grid(cfg, paths, out_fig)
     make_suspected_noise_grid_and_cvat(cfg, paths, out_fig)

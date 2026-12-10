@@ -1,0 +1,164 @@
+# =====================================================================
+# Hard Example Fine-Tuning — BDD100K — V2 (6B Core ADAS + imgsz=800)
+# Tối ưu cho:
+#   - 6 class chủ yếu: pedestrian, car, truck, bus, two_wheeler (bicycle+motorcycle), traffic sign
+#   - Baseline D_base thu thập giai đoạn 1 (93% ban ngày trời đẹp, 4% đêm, 3% mưa/tuyết, 5% class hiếm)
+#   - D_pool & D_test giữ phân phối thực tế đa điều kiện (độc lập, 0 rò rỉ)
+#   - imgsz=800 bảo vệ vật thể nhỏ + mặc định an toàn cho laptop RTX 4050 6GB VRAM / 8GB RAM
+# =====================================================================
+
+project_name: hard-example-finetuning-bdd100k-v2-6b
+seed: 42
+
+paths:
+  bdd_root: data/raw/bdd100k
+  images_train: images/100k/train
+  images_val: images/100k/val
+  labels_train: auto
+  labels_val: auto
+  work_dir: data/work_v2
+  runs_dir: runs_v2
+
+image_size: [1280, 720]
+
+classes:                                # 6B: 6 class chủ yếu ADAS (thứ tự = class id YOLO)
+  - pedestrian
+  - car
+  - truck
+  - bus
+  - two_wheeler                         # gộp bicycle + motorcycle (xóa lỗi nhầm 2 bánh & tăng mẫu)
+  - traffic sign
+
+category_aliases:
+  person: pedestrian
+  bike: two_wheeler
+  bicycle: two_wheeler
+  motor: two_wheeler
+  motorcycle: two_wheeler
+
+rare_classes: [two_wheeler, bus]        # ~9% và ~13% ảnh -> has_rare ~20% ảnh (sắc nét cho mining)
+small_area: 1024                        # box < 32x32 px = vật nhỏ (chuẩn COCO)
+
+# ---------------------------------------------------------------------
+# 1. Chia dữ liệu gọn nhanh (~20.000 ảnh) + D_base thiên lệch ca thường ban ngày
+# ---------------------------------------------------------------------
+split:
+  stratify_by: [timeofday, weather]
+  n_base: 3500                          # train baseline giai đoạn 1 (nhanh gấp ~2.5x)
+  n_pool: 10000                         # mỏ đào hard example (= 5x budget_k=2000)
+  n_dev: 1500                           # early stopping & Validation Gate
+  n_test: 5000                          # phân tầng từ 10k BDD val chính thức, KHÓA CỨNG độc lập
+  link_mode: copy                       # copy thực để zip mang sang laptop không gãy symlink
+  drop_empty: true
+  min_box_size: 8                       # px trên ảnh 1280x720 (<5px ở imgsz=800, giữ 95.4% box, đồng nhất cả 4 tập)
+  # Tỷ lệ chia D_base "ca thường ban ngày" (tổng = 1.0):
+  base_bias:
+    normal_daytime: 0.88                # daytime + clear/partly cloudy/overcast + không has_rare
+    rare_daytime: 0.05                  # daytime + thời tiết đẹp + có bus/two_wheeler (để M0 biết đủ 6 class)
+    night: 0.04                         # một phần nhỏ ban đêm (4%)
+    rain_snow: 0.03                     # một phần nhỏ mưa/tuyết (3%)
+
+# Lát cắt đánh giá cố định theo METADATA (không dựa trên lỗi model)
+slices:
+  daytime:    {timeofday: [daytime]}
+  night:      {timeofday: [night]}
+  dawn_dusk:  {timeofday: [dawn/dusk]}
+  rain_snow:  {weather: [rainy, snowy]}
+  has_rare:   {has_rare: true}
+  many_small: {min_small: 10}
+  crowded:    {min_boxes: 25}
+test_hard_union: [night, rain_snow, has_rare]
+
+# ---------------------------------------------------------------------
+# 2. Baseline M0 (an toàn cho RTX 4050 6GB VRAM / 8GB RAM ở imgsz=800)
+# ---------------------------------------------------------------------
+baseline:
+  model: yolo26s.pt
+  imgsz: 800                            # tăng độ phân giải từ 640 -> 800 (+56% diện tích điểm ảnh cho vật nhỏ)
+  epochs: 50
+  batch: 8                              # Ultralytics tự tích lũy gradient theo nbs=64 -> hội tụ y hệt batch=64, VRAM < 4.5GB
+  optimizer: auto
+  cos_lr: true
+  close_mosaic: 10
+  patience: 12
+  workers: 0                            # BẮT BUỘC 0 trên Windows 8GB RAM để tránh MemoryError/pagefile crash
+  cache: false
+
+# ---------------------------------------------------------------------
+# 3. Đào hard example
+# ---------------------------------------------------------------------
+mining:
+  pred_conf_save: 0.05
+  conf_thr: 0.30
+  iou_match: 0.50
+  iou_good: 0.75
+  fn_weight: 1.0
+  fp_weight: 1.0
+  cls_conf_weight: 1.0
+  loc_weight: 0.5
+  class_weight_power: 0.5
+  class_weight_cap: rare
+  normalize: sqrt_gt
+  review_top_n: 200
+  unc_conf_min: 0.10
+  fp_noise_conf: 0.55
+  fp_weight_clean: 0.25
+  fp_cap: 0.50
+
+# ---------------------------------------------------------------------
+# 4. Fine-tune chống sốc & bảo vệ vật nhỏ + ma trận thí nghiệm
+# ---------------------------------------------------------------------
+finetune:
+  epochs: 30
+  optimizer: SGD
+  lr0: 0.001
+  lrf: 0.1
+  warmup_epochs: 1
+  warmup_bias_lr: 0.0                   # chống sốc đầu phân loại (mặc định Ultralytics 0.1 = 100x lr0)
+  cos_lr: true                          # cosine schedule mượt hơn
+  mosaic: 0.4                           # giảm cường độ mosaic để bảo vệ vật nhỏ <32x32 px
+  close_mosaic: 15                      # tắt mosaic ở 15 epoch cuối để căn chỉnh box sắc nét
+  freeze: null
+  imgsz: 800
+  batch: 8
+  patience: 10
+  workers: 0
+
+budget_k: 2000
+easy_source: base
+
+experiments:
+  E0_continue:    {source: none,        n_new: 0,    n_easy: 2000, control: true}
+  E1_random:      {source: random,      n_new: 2000, n_easy: 0}
+  E2_hard100:     {source: hard,        n_new: 2000, n_easy: 0}
+  E3_mix90:       {source: hard,        n_new: 1800, n_easy: 200}
+  E3_mix70:       {source: hard,        n_new: 1400, n_easy: 600}
+  E4_mix50:       {source: hard,        n_new: 1000, n_easy: 1000}
+  E5_uncertainty: {source: uncertainty, n_new: 1800, n_easy: 200}
+  # Vòng 2 chống tụt điểm (lọc nhiễu FP tự tin cao + hạn ngạch 3 lát cắt yếu + replay/tích lũy):
+  E2_r2_mix90:    {source: hard_clean,  n_new: 1800, n_easy: 200,
+                   stratified_quotas: {has_rare: 0.30, rain_snow: 0.22, night: 0.38}}
+  E3_r2_cumul:    {source: hard_clean,  n_new: 2000, n_easy: 400, replay_prev_rounds: 0.5,
+                   stratified_quotas: {has_rare: 0.30, rain_snow: 0.22, night: 0.38}}
+
+rounds:
+  1: {experiments: [E0_continue, E1_random, E2_hard100, E3_mix90, E5_uncertainty], lr0: 0.001, epochs: 30}
+  2: {experiments: [E2_r2_mix90, E3_r2_cumul], lr0: 0.0005, epochs: 25, patience: 10}
+
+winner_metric: mAP
+winner_slice: all
+
+significance:
+  n_boot: 500
+  reference: [E1_random, E0_continue, baseline, E2_hard100, E3_mix90]
+  slices: [all, test_hard, test_normal]
+
+# ---------------------------------------------------------------------
+# 5. Đánh giá (chunk=16 an toàn cho 6GB VRAM & 8GB RAM ở imgsz=800)
+# ---------------------------------------------------------------------
+eval:
+  conf: 0.001
+  max_det: 300
+  imgsz: 800
+  batch: 16
+  chunk: 16

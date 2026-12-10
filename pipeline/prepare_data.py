@@ -188,6 +188,37 @@ def stratified_take(df: pd.DataFrame, n: int, keys: list[str], rng: np.random.Ge
     return df.iloc[np.sort(picked)].copy()
 
 
+def biased_base_take(df: pd.DataFrame, n: int, bias: dict[str, float], rng: np.random.Generator) -> pd.DataFrame:
+    """Sample n rows for D_base with explicit Phase-1 daytime-normal shares (zero leakage, reproducible)."""
+    day_good = df["timeofday"].eq("daytime") & df["weather"].isin(["clear", "partly cloudy", "overcast"])
+    buckets = {
+        "normal_daytime": day_good & (~df["has_rare"]),
+        "rare_daytime": day_good & df["has_rare"],
+        "night": df["timeofday"].eq("night"),
+        "rain_snow": df["weather"].isin(["rainy", "snowy"]),
+    }
+    picked: list[str] = []
+    picked_set: set[str] = set()
+    for key, share in bias.items():
+        if key not in buckets:
+            raise KeyError(f"Unknown split.base_bias bucket: {key}")
+        target = min(int(round(n * float(share))), n - len(picked))
+        if target <= 0:
+            continue
+        cand = df.loc[buckets[key] & (~df["name"].isin(picked_set)), "name"].to_numpy()
+        k = min(target, len(cand))
+        if k > 0:
+            chosen = rng.choice(cand, size=k, replace=False).tolist()
+            picked.extend(chosen)
+            picked_set.update(chosen)
+    if len(picked) < n:
+        rem = df.loc[~df["name"].isin(picked_set), "name"].to_numpy()
+        k = min(n - len(picked), len(rem))
+        if k > 0:
+            picked.extend(rng.choice(rem, size=k, replace=False).tolist())
+    return df[df["name"].isin(set(picked))].copy()
+
+
 # ----------------------------------------------------------------------------- writing
 def place(src: Path, dst: Path, mode: str) -> None:
     if dst.exists() or dst.is_symlink():
@@ -440,7 +471,10 @@ def run(cfg: dict, overwrite: bool = False, check_images: bool = True,
     need = sc["n_base"] + sc["n_pool"] + sc["n_dev"]
     if need > len(tr_img):
         raise SystemExit(f"Requested {need} train images but only {len(tr_img)} available.")
-    base = stratified_take(tr_img, sc["n_base"], keys, rng)
+    if sc.get("base_bias"):
+        base = biased_base_take(tr_img, sc["n_base"], sc["base_bias"], rng)
+    else:
+        base = stratified_take(tr_img, sc["n_base"], keys, rng)
     rest = tr_img[~tr_img["name"].isin(base["name"])]
     pool = stratified_take(rest, sc["n_pool"], keys, rng)
     rest = rest[~rest["name"].isin(pool["name"])]

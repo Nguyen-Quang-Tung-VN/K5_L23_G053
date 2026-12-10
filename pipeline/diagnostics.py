@@ -34,7 +34,7 @@ from pipeline.common import Paths, all_slices, class_names, collect_results, loa
 from pipeline.evaluate import build_coco_gt, coco_eval_slices, size_bucket
 from pipeline.matching import analyze, iou_matrix
 
-VRU_CLASSES = ["pedestrian", "rider", "motorcycle", "bicycle"]
+VRU_CLASSES = ["pedestrian", "rider", "motorcycle", "bicycle", "two_wheeler"]
 
 
 def discover_evaluated_models(paths: Paths) -> dict[str, tuple[int, str, Path]]:
@@ -584,8 +584,9 @@ def compute_recall_vs_train_share(paths: Paths, cfg: dict, key_models: list[tupl
     def diagnose(r):
         rec = r[r_base_col]
         ts = r["train_share_pct"]
+        imgsz = cfg.get("eval", {}).get("imgsz", 640)
         if r["dim"] == "size" and r["key"] == "small":
-            return "Chiếm >55% box nhưng recall thấp -> Giới hạn độ phân giải model (imgsz=640) + nhãn"
+            return f"Tỷ trọng vật nhỏ lớn nhưng recall thấp -> Giới hạn độ phân giải model (imgsz={imgsz}) + nhãn"
         if rec < 55 and ts < 5:
             return "Class/slice rất hiếm trong train -> Thiếu dữ liệu nặng (cần hard mining)"
         if rec < 60 and ts < 45:

@@ -235,11 +235,19 @@ def fig_09_plasticity_vs_stability(diag_dir: Path, out: Path):
     # Right: VRU Safety AP progression
     if vru_f.exists():
         vru = pd.read_csv(vru_f)
-        # Pick baseline, R1 E1_random, R1 E2_hard100, and all R2 models
-        show = vru[(vru["exp"] == "baseline") | ((vru["round"] == 1) & vru["exp"].isin(["E1_random", "E2_hard100", "E5_uncertainty"])) | (vru["round"] == 2)].copy()
+        # Pick baseline, key R1 experiments, and all R2 models
+        show = vru[(vru["exp"] == "baseline") | ((vru["round"] == 1) & vru["exp"].isin(["E1_random", "E2_hard100", "E3_mix90", "E5_uncertainty"])) | (vru["round"] == 2)].copy()
         show["lbl"] = np.where(show["round"] == 0, "Baseline", "R" + show["round"].astype(str) + " " + show["exp"])
-        vru_cols = ["ap_pedestrian", "ap_rider", "ap_motorcycle", "ap_bicycle"]
-        vru_labels = ["Pedestrian", "Rider", "Motorcycle", "Bicycle"]
+        vru_candidates = [
+            ("ap_pedestrian", "Pedestrian"),
+            ("ap_two_wheeler", "Two-wheeler"),
+            ("ap_rider", "Rider"),
+            ("ap_motorcycle", "Motorcycle"),
+            ("ap_bicycle", "Bicycle"),
+        ]
+        present = [(c, lbl) for c, lbl in vru_candidates if c in vru.columns]
+        vru_cols = [c for c, _ in present]
+        vru_labels = [lbl for _, lbl in present]
         x = np.arange(len(vru_labels))
         w = 0.78 / max(len(show), 1)
         for i, (_, r) in enumerate(show.iterrows()):
@@ -301,20 +309,21 @@ def fig_10_noise_audit_and_rescued(diag_dir: Path, out: Path):
 
         b1 = ax2.bar(x - w / 2, fn_tp, width=w, color="#00b894", label="Cứu được vật bị bỏ sót (FN → TP)")
         b2 = ax2.bar(x + w / 2, fp_elim, width=w, color="#257de0", label="Giảm báo nhầm False Positive (ΔFP giảm)")
+        y_top = max(max(fn_tp, default=1), max(fp_elim, default=1), 100)
         for b in b1:
             h = b.get_height()
-            ax2.text(b.get_x() + b.get_width() / 2, h + 120, f"+{int(h):,}", ha="center", va="bottom", fontsize=8.6, fontweight="bold", color="#00796b")
+            ax2.text(b.get_x() + b.get_width() / 2, h + 0.025 * y_top, f"+{int(h):,}", ha="center", va="bottom", fontsize=8.6, fontweight="bold", color="#00796b")
         for b in b2:
             h = b.get_height()
-            ax2.text(b.get_x() + b.get_width() / 2, h + 120, f"-{int(h):,} FP", ha="center", va="bottom", fontsize=8.6, fontweight="bold", color="#1d4ed8")
+            ax2.text(b.get_x() + b.get_width() / 2, h + 0.025 * y_top, f"-{int(h):,} FP", ha="center", va="bottom", fontsize=8.6, fontweight="bold", color="#1d4ed8")
         for i, nv in enumerate(net_vru):
             badge_c = "#065f46" if nv > 0 else "#991b1b"
             badge_bg = "#d1fae5" if nv > 0 else "#fee2e2"
-            ax2.text(x[i], max(fn_tp[i], fp_elim[i]) + 850, f"Net VRU: {nv:+d}", ha="center", va="bottom",
+            ax2.text(x[i], max(fn_tp[i], fp_elim[i]) + 0.16 * y_top, f"Net VRU: {nv:+d}", ha="center", va="bottom",
                      fontsize=8.5, fontweight="bold", color=badge_c,
                      bbox=dict(boxstyle="round,pad=0.25", fc=badge_bg, ec=badge_c, lw=0.8))
         ax2.set_xticks(x, labels)
-        ax2.set_ylim(0, max(max(fn_tp), max(fp_elim)) + 1900)
+        ax2.set_ylim(0, y_top * 1.38)
         ax2.grid(axis="x", visible=False)
         ax2.set_ylabel("Số đối tượng trên D_test (conf ≥ 0.30)")
         ax2.set_title("Phân tích cấp đối tượng so với Baseline: Cứu FN → TP, Giảm FP & Ròng VRU")

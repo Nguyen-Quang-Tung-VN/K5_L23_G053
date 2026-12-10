@@ -15,6 +15,8 @@ PRED_COLS = ["name", "cls", "conf", "x1", "y1", "x2", "y2"]
 
 # ----------------------------------------------------------------------------- config
 def load_config(path: str | os.PathLike = "configs/project.yaml") -> dict:
+    if str(path) == "configs/project.yaml" and os.environ.get("PROJECT_CONFIG"):
+        path = os.environ["PROJECT_CONFIG"]
     p = Path(path)
     if not p.is_absolute():
         p = ROOT / p

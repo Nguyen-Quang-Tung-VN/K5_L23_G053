@@ -13,6 +13,7 @@ Run:
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 import time
@@ -106,7 +107,8 @@ CLASS_COLORS = [
 # ----------------------------------------------------------------------------- cached loaders
 @st.cache_resource
 def get_cfg_and_paths():
-    cfg = load_config(ROOT / "configs" / "project.yaml")
+    cfg_path = os.environ.get("PROJECT_CONFIG") or str(ROOT / "configs" / "project.yaml")
+    cfg = load_config(cfg_path)
     return cfg, Paths(cfg)
 
 
@@ -253,6 +255,7 @@ def compute_single_image_unc_score(preds_r, w_c: np.ndarray, unc_conf_min: float
 # ----------------------------------------------------------------------------- sidebar & header
 cfg, paths = get_cfg_and_paths()
 names = class_names(cfg)
+test_imgs, _ = load_test_meta()
 res_df = load_results_df()
 ps_gate = load_diag_csv("plasticity_stability_gate.csv")
 champ_tag, champ_reg_key = get_champion_info(ps_gate)
@@ -285,12 +288,22 @@ with st.sidebar:
         st.markdown(f"- `ONNX`: **{onnx_bench.get('model_label')}** ({onnx_bench.get('onnx_size_mb')} MB)")
     st.divider()
     st.markdown("#### ⚙️ Giao thức cố định (MLOps L1)")
+    _imgsz = cfg.get("eval", {}).get("imgsz", 640)
+    _k = int(cfg.get("budget_k", 4000))
+    _n_cls = len(class_names(cfg))
+    _n_test_h = int(all_slices(test_imgs, cfg)["test_hard"].sum()) if not test_imgs.empty else 0
+    _n_test_n = int(all_slices(test_imgs, cfg)["test_normal"].sum()) if not test_imgs.empty else 0
+    _split_counts = {}
+    for _sp in ("base", "pool", "dev", "test"):
+        _p = paths.images_csv(_sp)
+        _split_counts[_sp] = len(pd.read_csv(_p)) if _p.exists() else 0
+    _tot_imgs = sum(_split_counts.values())
     st.caption(
-        "- Kiến trúc: **YOLO26s** (`imgsz=640`)\n"
-        "- Ngân sách: `budget_k = 4.000` ảnh/vòng\n"
-        "- Dữ liệu: `42.000` ảnh BDD100K (`0` trùng lặp)\n"
-        "- Test độc lập: `Test_hard (6.201)` + `Test_normal (3.799)`\n"
-        "- Seed cố định: `42` · Paired Bootstrap 95% CI"
+        f"- Kiến trúc: **YOLO26s** (`imgsz={_imgsz}`, `{_n_cls}` class)\n"
+        f"- Ngân sách: `budget_k = {_k:,}` ảnh/vòng\n"
+        f"- Dữ liệu: `{_tot_imgs:,}` ảnh BDD100K (`0` trùng lặp)\n"
+        f"- Test độc lập: `Test_hard ({_n_test_h:,})` + `Test_normal ({_n_test_n:,})`\n"
+        f"- Seed cố định: `{cfg.get('seed', 42)}` · Paired Bootstrap 95% CI"
     )
 
 st.markdown(
@@ -315,37 +328,61 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 # ============================================================================= TAB 1
 with tab1:
     k1, k2, k3, k4, k5 = st.columns(5)
-    k1.metric("Tổng dữ liệu BDD100K", "42.000 ảnh", "0 ảnh trùng lặp")
+    k1.metric("Tổng dữ liệu BDD100K", f"{_tot_imgs:,} ảnh", "0 ảnh trùng lặp")
     if not ps_gate.empty:
         base_r = ps_gate[ps_gate["round"] == 0].iloc[0]
         best_r = ps_gate.sort_values("mAP_all", ascending=False).iloc[0]
-        k2.metric("Baseline M0 (10k)", f"{base_r['mAP_all']:.2f}%", f"mAP50: {base_r['mAP50_all']:.2f}%")
+        k2.metric(f"Baseline M0 ({_split_counts.get('base', 0):,})", f"{base_r['mAP_all']:.2f}%", f"mAP50: {base_r['mAP50_all']:.2f}%")
         k3.metric("Model tốt nhất", f"{best_r['mAP_all']:.2f}%", f"{best_r['delta_all']:+.2f} pts vs M0")
         k4.metric("VRU Safety AP", f"{best_r['AP_VRU']:.2f}%", f"{best_r['delta_VRU']:+.2f} pts")
     audit_meta = load_diag_json("label_noise_audit.json")
-    k5.metric("Nhiễu nhãn Top-200", f"{audit_meta.get('label_issue_pct', 55.5):.1f}%", "111/200 ảnh lỗi GT")
+    if audit_meta and audit_meta.get("total_reviewed", 0) > 0:
+        k5.metric("Nhiễu nhãn Top-200", f"{audit_meta.get('label_issue_pct', 0):.1f}%",
+                  f"{audit_meta.get('label_issue_count', 0)}/{audit_meta.get('total_reviewed', 200)} ảnh lỗi GT")
+    else:
+        k5.metric("Số class mục tiêu", f"{_n_cls} class", f"imgsz={_imgsz}")
 
     st.subheader("Kiến trúc vòng lặp Data Engine (MLOps Level 1)")
     col_a, col_b = st.columns(2)
     img_loop = ROOT / "demo" / "assets" / "loop_overview.jpg"
     img_steps = ROOT / "demo" / "assets" / "loop_steps.jpg"
     if img_loop.exists():
-        col_a.image(str(img_loop), caption="Vòng lặp Hard Example Fine-Tuning khép kín (nhánh thực nghiệm mở rộng E0–E5 & Vòng 2 Cách B)", width="stretch")
+        col_a.image(str(img_loop), caption="Vòng lặp Hard Example Fine-Tuning khép kín (E0–E5 & Vòng 2 lọc nhiễu)", width="stretch")
     if img_steps.exists():
         col_b.image(str(img_steps), caption="Chức năng 6 bước từ M0 Baseline → Mine → Build → Review → Train → Eval → Winner", width="stretch")
 
     st.subheader("Kiểm toán chia dữ liệu Zero-Leakage (Grouped by Video Session)")
-    split_tbl = pd.DataFrame([
-        {"Tập dữ liệu": "D_base", "Số ảnh": "10.000", "Nguồn BDD100K": "train (phân tầng)", "% Ban đêm": "40.0%", "% Class hiếm": "20.6%", "Vai trò": "Huấn luyện Baseline M0 & nguồn ảnh dễ replay"},
-        {"Tập dữ liệu": "D_pool", "Số ảnh": "20.000", "Nguồn BDD100K": "train (phân tầng)", "% Ban đêm": "40.0%", "% Class hiếm": "20.7%", "Vai trò": "Mỏ đào ảnh khó (= 5× ngân sách K=4.000; R1 lấy 4k, R2 đào trên 16k còn lại)"},
-        {"Tập dữ liệu": "D_dev", "Số ảnh": "2.000", "Nguồn BDD100K": "train (phân tầng)", "% Ban đêm": "40.1%", "% Class hiếm": "21.8%", "Vai trò": "Early stopping & chọn checkpoint best.pt"},
-        {"Tập dữ liệu": "D_test → Test_hard", "Số ảnh": "6.201", "Nguồn BDD100K": "val chính thức (LOCKED)", "% Ban đêm": "63.4%", "% Class hiếm": "32.5%", "Vai trò": "Đánh giá độc lập tình huống khó (night ∪ rain_snow ∪ has_rare) — CẤM mining"},
-        {"Tập dữ liệu": "D_test → Test_normal", "Số ảnh": "3.799", "Nguồn BDD100K": "val chính thức (LOCKED)", "% Ban đêm": "0.0%", "% Class hiếm": "0.0%", "Vai trò": "Regression Suite độc lập (~test_hard) kiểm chứng không bị quên cảnh thường"},
-    ])
+    _rows_sp = []
+    for _sp, _lbl, _src, _role in [
+        ("base", "D_base", "train", "Huấn luyện Baseline M0 & nguồn ảnh dễ replay"),
+        ("pool", "D_pool", "train", f"Mỏ đào ảnh khó (ngân sách K={_k:,} ảnh/vòng)"),
+        ("dev", "D_dev", "train", "Early stopping & Validation Gate chọn checkpoint"),
+    ]:
+        _p = paths.images_csv(_sp)
+        if _p.exists():
+            _d = pd.read_csv(_p)
+            _rows_sp.append({
+                "Tập dữ liệu": _lbl, "Số ảnh": f"{len(_d):,}", "Nguồn BDD100K": _src,
+                "% Ban đêm": f"{100*_d['timeofday'].eq('night').mean():.1f}%",
+                "% Class hiếm": f"{100*_d['has_rare'].mean():.1f}%", "Vai trò": _role,
+            })
+    if not test_imgs.empty:
+        _tm = all_slices(test_imgs, cfg)
+        for _sl, _lbl, _role in [
+            ("test_hard", "D_test → Test_hard", "Đánh giá độc lập tình huống khó (night ∪ rain_snow ∪ has_rare) — CẤM mining"),
+            ("test_normal", "D_test → Test_normal", "Regression Suite độc lập (~test_hard) kiểm chứng không quên cảnh thường"),
+        ]:
+            _d = test_imgs[_tm[_sl]]
+            _rows_sp.append({
+                "Tập dữ liệu": _lbl, "Số ảnh": f"{len(_d):,}", "Nguồn BDD100K": "val chính thức (LOCKED)",
+                "% Ban đêm": f"{100*_d['timeofday'].eq('night').mean():.1f}%",
+                "% Class hiếm": f"{100*_d['has_rare'].mean():.1f}%", "Vai trò": _role,
+            })
+    split_tbl = pd.DataFrame(_rows_sp)
     st.dataframe(split_tbl, width="stretch", hide_index=True)
     st.info(
         "**Chống rò rỉ dữ liệu theo video session:** Mỗi ảnh BDD100K trích đúng 1 frame/video độc lập; "
-        "`D_base ∩ D_pool ∩ D_dev ∩ D_test = ∅` (tổng trùng = **0**), độ lệch phân tầng `timeofday × weather` tối đa **0.03 điểm %**."
+        "`D_base ∩ D_pool ∩ D_dev ∩ D_test = ∅` (tổng trùng = **0**)."
     )
 
     st.subheader("Ma trận điểm yếu 2D thực tế trên BDD100K D_test")
@@ -363,9 +400,12 @@ with tab1:
             pn = tw_df.pivot(index="timeofday", columns="weather", values="n_images").reindex(index=tods, columns=weathers)
             txt = [[f"n={int(pn.iloc[i,j])}<br><b>{pm.iloc[i,j]:.1f}%</b>" if not pd.isna(pm.iloc[i,j]) else f"n={int(pn.iloc[i,j])}"
                     for j in range(len(weathers))] for i in range(len(tods))]
+            _zvals = pm.to_numpy(dtype=float)
+            _zmin = float(np.nanmin(_zvals)) if not np.all(np.isnan(_zvals)) else 12.0
+            _zmax = float(np.nanmax(_zvals)) if not np.all(np.isnan(_zvals)) else 40.0
             fig_tw = go.Figure(data=go.Heatmap(
-                z=pm.to_numpy(), x=weathers, y=tods, text=txt, texttemplate="%{text}",
-                colorscale="YlOrRd_r", zmin=12, zmax=34, colorbar_title="mAP (%)"
+                z=_zvals, x=weathers, y=tods, text=txt, texttemplate="%{text}",
+                colorscale="YlOrRd_r", zmin=max(0.0, _zmin - 2.0), zmax=_zmax + 2.0, colorbar_title="mAP (%)"
             ))
             fig_tw.update_layout(title=f"Timeofday × Weather — mAP ({sel_m})", height=360, margin=dict(t=45, b=20, l=20, r=20))
             st.plotly_chart(fig_tw, width="stretch")
@@ -436,7 +476,8 @@ with tab2:
             fig_cm.update_layout(height=420, xaxis_title="Dự đoán (hoặc Miss/FN)", yaxis_title="Ground Truth",
                                  margin=dict(t=20, b=40, l=20, r=20))
             st.plotly_chart(fig_cm, width="stretch")
-            st.caption("Ghi chú: Ẩn hàng `train` (chỉ có 15 box trên D_test) khỏi heatmap để dễ quan sát 9 class chính.")
+            if "train" in cm_df.index:
+                st.caption("Ghi chú: Ẩn hàng `train` (quá ít box trên D_test) khỏi heatmap để dễ quan sát các class chính.")
 
     with col_tide:
         st.subheader("TIDE Oracle ΔmAP — Baseline")
@@ -587,9 +628,10 @@ with tab3:
             vru_df = load_diag_csv("vru_metrics.csv")
             if not vru_df.empty:
                 vru_df["label"] = np.where(vru_df["round"] == 0, "Baseline", "R" + vru_df["round"].astype(str) + " " + vru_df["exp"])
+                _vru_cols = [c for c in ["ap_pedestrian", "ap_two_wheeler", "ap_rider", "ap_motorcycle", "ap_bicycle"] if c in vru_df.columns]
                 melted = vru_df.melt(
                     id_vars=["label", "round"],
-                    value_vars=["ap_pedestrian", "ap_rider", "ap_motorcycle", "ap_bicycle"],
+                    value_vars=_vru_cols,
                     var_name="VRU Class", value_name="AP (%)",
                 )
                 melted["VRU Class"] = melted["VRU Class"].str.replace("ap_", "", regex=False)
@@ -816,7 +858,7 @@ with tab5:
         bdf = pd.DataFrame(onnx_bench["benchmarks"])
         fig_fps = px.bar(
             bdf, x="backend", y="fps", text=bdf.apply(lambda r: f"{r['fps']:.1f} FPS ({r['mean_ms']:.1f} ms)", axis=1),
-            color="fps", color_continuous_scale="Tealgrn", title="Tốc độ suy luận (FPS, batch=1, imgsz=640) — Ngưỡng Real-time ADAS = 30 FPS",
+            color="fps", color_continuous_scale="Tealgrn", title=f"Tốc độ suy luận (FPS, batch=1, imgsz={onnx_bench.get('imgsz', _imgsz)}) — Ngưỡng Real-time ADAS = 30 FPS",
         )
         fig_fps.add_hline(y=30.0, line_dash="dash", line_color="#f97316", annotation_text="Real-time ADAS (30 FPS)")
         fig_fps.update_traces(textposition="outside")
