@@ -276,22 +276,26 @@ def fig_10_noise_audit_and_rescued(diag_dir: Path, out: Path):
     if audit_f.exists():
         audit = json.loads(audit_f.read_text(encoding="utf-8"))
         buckets = audit.get("buckets", [])
-        bcolors = ["#00897b", "#5c6bc0", "#f47230", "#9e9e9e"]
-        left = 0.0
-        for b, col in zip(buckets, bcolors):
-            pct = float(b["pct"])
-            ax1.barh([0], [pct], left=left, color=col, height=0.45, edgecolor="#ffffff", lw=1.5)
-            if pct >= 8:
-                ax1.text(left + pct / 2, 0, f"{pct:.1f}%\n({b['count']} ảnh)", ha="center", va="center",
-                         color="#ffffff", fontweight="bold", fontsize=9.5)
-            ax1.text(left + pct / 2, -0.36, b["label"], ha="center", va="top", fontsize=8.5, color=TEXT)
-            left += pct
-        noise_pct = audit.get("label_issue_pct", 55.5)
-        ax1.axvline(noise_pct, color="#191919", lw=1.5, ls="--")
-        ax1.text(noise_pct / 2, 0.34, f"◀━━ {noise_pct:.1f}% VẤN ĐỀ Ở DỮ LIỆU (NHIỄU NHÃN BDD100K) ━━▶",
-                 ha="center", va="bottom", fontsize=9.2, fontweight="bold", color="#00695c")
-        ax1.text(noise_pct + (100 - noise_pct) / 2, 0.34, f"◀━ {100-noise_pct:.1f}% LỖI THẬT CỦA MODEL ━▶",
-                 ha="center", va="bottom", fontsize=9.2, fontweight="bold", color="#555555")
+        if buckets and audit.get("total_reviewed", 0) > 0:
+            bcolors = ["#00897b", "#5c6bc0", "#f47230", "#9e9e9e"]
+            left = 0.0
+            for b, col in zip(buckets, bcolors):
+                pct = float(b["pct"])
+                ax1.barh([0], [pct], left=left, color=col, height=0.45, edgecolor="#ffffff", lw=1.5)
+                if pct >= 8:
+                    ax1.text(left + pct / 2, 0, f"{pct:.1f}%\n({b['count']} ảnh)", ha="center", va="center",
+                             color="#ffffff", fontweight="bold", fontsize=9.5)
+                ax1.text(left + pct / 2, -0.36, b["label"], ha="center", va="top", fontsize=8.5, color=TEXT)
+                left += pct
+            noise_pct = audit.get("label_issue_pct", 0.0)
+            ax1.axvline(noise_pct, color="#191919", lw=1.5, ls="--")
+            ax1.text(noise_pct / 2, 0.34, f"◀━━ {noise_pct:.1f}% VẤN ĐỀ Ở DỮ LIỆU (NHIỄU NHÃN BDD100K) ━━▶",
+                     ha="center", va="bottom", fontsize=9.2, fontweight="bold", color="#00695c")
+            ax1.text(noise_pct + (100 - noise_pct) / 2, 0.34, f"◀━ {100-noise_pct:.1f}% LỖI THẬT CỦA MODEL ━▶",
+                     ha="center", va="bottom", fontsize=9.2, fontweight="bold", color="#555555")
+        else:
+            ax1.text(50, 0, "Chưa chấm thủ công review_sheet.csv (điền cột label_issue = y/n rồi chạy lại -Stage post)",
+                     ha="center", va="center", fontsize=10, color=TEXT2)
         ax1.set_xlim(0, 100)
         ax1.set_ylim(-0.62, 0.55)
         ax1.axis("off")

@@ -343,9 +343,13 @@ def summarize_label_noise_audit(review_csv: Path) -> dict:
     if not review_csv.exists():
         return {}
     df = pd.read_csv(review_csv)
-    total = int(len(df))
     issue_y = df[df["label_issue"].astype(str).str.lower().str.strip() == "y"]
     issue_n = df[df["label_issue"].astype(str).str.lower().str.strip() == "n"]
+    total = int(len(issue_y) + len(issue_n))
+    if total == 0:
+        return {"total_reviewed": 0, "label_issue_count": 0, "label_issue_pct": 0.0,
+                "genuine_model_error_count": 0, "genuine_model_error_pct": 0.0,
+                "buckets": [], "by_rank": {}}
 
     missing, box_err, wrong_cls = 0, 0, 0
     for note in issue_y["note"].fillna("").astype(str):
