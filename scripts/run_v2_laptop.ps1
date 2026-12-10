@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Chạy toàn bộ pipeline V2 (6B + imgsz=800) tối ưu an toàn cho Laptop NVIDIA RTX 4050 6GB VRAM + 8GB RAM.
+  Chạy toàn bộ pipeline V2 (6B + imgsz=960) tối ưu an toàn cho Laptop NVIDIA RTX 4050 6GB VRAM + 8GB RAM.
 
 .DESCRIPTION
   Mỗi thí nghiệm chạy trong một tiến trình Python độc lập để Windows thu hồi hoàn toàn RAM (8GB) và VRAM (6GB)
@@ -18,9 +18,9 @@ param(
     [ValidateSet("all", "verify", "baseline", "r1", "r2", "post")]
     [string]$Stage = "all",
     [string]$Python = "",
-    [int]$Batch = 8,
-    [int]$Imgsz = 800,
-    [int]$Chunk = 16,
+    [int]$Batch = 4,
+    [int]$Imgsz = 960,
+    [int]$Chunk = 12,
     [switch]$Resume
 )
 

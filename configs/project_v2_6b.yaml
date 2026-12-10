@@ -4,7 +4,7 @@
 #   - 6 class chủ yếu: pedestrian, car, truck, bus, two_wheeler (bicycle+motorcycle), traffic sign
 #   - Baseline D_base thu thập giai đoạn 1 (93% ban ngày trời đẹp, 4% đêm, 3% mưa/tuyết, 5% class hiếm)
 #   - D_pool & D_test giữ phân phối thực tế đa điều kiện (độc lập, 0 rò rỉ)
-#   - imgsz=800 bảo vệ vật thể nhỏ + mặc định an toàn cho laptop RTX 4050 6GB VRAM / 8GB RAM
+#   - imgsz=960 bảo vệ vật thể nhỏ tối đa + mặc định an toàn cho laptop RTX 4050 6GB VRAM / 8GB RAM
 # =====================================================================
 
 project_name: hard-example-finetuning-bdd100k-v2-6b
@@ -50,7 +50,7 @@ split:
   n_test: 5000                          # phân tầng từ 10k BDD val chính thức, KHÓA CỨNG độc lập
   link_mode: copy                       # copy thực để zip mang sang laptop không gãy symlink
   drop_empty: true
-  min_box_size: 8                       # px trên ảnh 1280x720 (<5px ở imgsz=800, giữ 95.4% box, đồng nhất cả 4 tập)
+  min_box_size: 8                       # px trên ảnh 1280x720 (<6px ở imgsz=960, giữ 95.4% box, đồng nhất cả 4 tập)
   # Tỷ lệ chia D_base "ca thường ban ngày" (tổng = 1.0):
   base_bias:
     normal_daytime: 0.88                # daytime + clear/partly cloudy/overcast + không has_rare
@@ -70,13 +70,13 @@ slices:
 test_hard_union: [night, rain_snow, has_rare]
 
 # ---------------------------------------------------------------------
-# 2. Baseline M0 (an toàn cho RTX 4050 6GB VRAM / 8GB RAM ở imgsz=800)
+# 2. Baseline M0 (an toàn cho RTX 4050 6GB VRAM / 8GB RAM ở imgsz=960)
 # ---------------------------------------------------------------------
 baseline:
   model: yolo26s.pt
-  imgsz: 800                            # tăng độ phân giải từ 640 -> 800 (+56% diện tích điểm ảnh cho vật nhỏ)
+  imgsz: 960                            # tăng độ phân giải lên 960 (gấp 2.25x diện tích điểm ảnh so với 640 -> cứu vật nhỏ)
   epochs: 50
-  batch: 8                              # Ultralytics tự tích lũy gradient theo nbs=64 -> hội tụ y hệt batch=64, VRAM < 4.5GB
+  batch: 4                              # peak ~3.54 GB VRAM (an toàn cho 6GB; Ultralytics tích lũy nbs=64; có thể thử --batch 6)
   optimizer: auto
   cos_lr: true
   close_mosaic: 10
@@ -119,8 +119,8 @@ finetune:
   mosaic: 0.4                           # giảm cường độ mosaic để bảo vệ vật nhỏ <32x32 px
   close_mosaic: 15                      # tắt mosaic ở 15 epoch cuối để căn chỉnh box sắc nét
   freeze: null
-  imgsz: 800
-  batch: 8
+  imgsz: 960
+  batch: 4
   patience: 10
   workers: 0
 
@@ -154,11 +154,11 @@ significance:
   slices: [all, test_hard, test_normal]
 
 # ---------------------------------------------------------------------
-# 5. Đánh giá (chunk=16 an toàn cho 6GB VRAM & 8GB RAM ở imgsz=800)
+# 5. Đánh giá (chunk=12 an toàn cho 6GB VRAM & 8GB RAM ở imgsz=960)
 # ---------------------------------------------------------------------
 eval:
   conf: 0.001
   max_det: 300
-  imgsz: 800
-  batch: 16
-  chunk: 16
+  imgsz: 960
+  batch: 8
+  chunk: 12
