@@ -35,10 +35,10 @@
 
 ### Ngày 2 — Phân tích baseline, chuẩn bị vòng 1
 - [x] **P2:** baseline xong → `evaluate --round 0 --exp baseline`. *Xong khi:* có `metrics_rows.csv` của baseline.
-- [ ] **P3:** đọc `edge_case_impact.csv` + `recall_breakdown.csv`, chốt top-3 edge case, điền `docs/02`. *Xong khi:* M2.
+- [x] **P3:** đọc `edge_case_impact.csv` + `recall_breakdown.csv`, chốt top-3 edge case, điền `docs/02`. *Xong khi:* M2.
 - [x] **P4:** `notebooks/03a_lead_mine_and_winner.ipynb` mục 1 (`run_round.py --round 1 --steps mine,build,review`). *Xong khi:* có 6 thư mục E0–E5 với `train.txt` trên Drive; ghi `spearman_unc_vs_hard = 0.7413` vào `docs/07`.
 - [x] **P1:** kiểm tra `selection_summary.csv` — xác nhận `has_rare` (`67.07%` vs `20.69%`), `mean_n_small` (`16.36` vs `10.10`), `night` (`25.39%` vs `40.03%`).
-- [ ] **P5:** `make_figures.py` → upload các PNG baseline lên Drive `figures/` và đưa vào slide.
+- [x] **P5:** `make_figures.py` → upload các PNG baseline lên Drive `figures/` và đưa vào slide.
 *(Nhắc P3 Thế Anh: rà soát & tick mục chốt `docs/02_edge_cases.md`.)*
 
 > ⚠️ **Trước Ngày 3:** mỗi người kiểm tra loại GPU của tài khoản Colab mình trước khi chạy `E0`–`E5`.
@@ -47,14 +47,14 @@
 
 ### Ngày 3 — Chạy 6 thí nghiệm song song
 - [x] **P1:** bật `run_round.py --round 1 --steps train,eval --exp E0_continue` (chạy nền), trong lúc chờ review top-200 ảnh khó (`round_1/mining/review/`), điền cột `label_issue` trong `review_sheet.csv`, tính tỷ lệ nhãn nhiễu.
-- [ ] **P2:** `run_round.py --round 1 --steps train,eval --exp E1_random`
-- [ ] **P3:** `run_round.py --round 1 --steps train,eval --exp E2_hard100`, xong thì `--exp E5_uncertainty` (ai rảnh GPU trước thì nhận E5)
-- [ ] **P4:** `run_round.py --round 1 --steps train,eval --exp E3_mix70`
-- [ ] **P5:** `run_round.py --round 1 --steps train,eval --exp E4_mix50`
+- [x] **P2:** `run_round.py --round 1 --steps train,eval --exp E1_random`
+- [x] **P3:** `run_round.py --round 1 --steps train,eval --exp E2_hard100`, xong thì `--exp E5_uncertainty` (ai rảnh GPU trước thì nhận E5)
+- [x] **P4:** `run_round.py --round 1 --steps train,eval --exp E3_mix70`
+- [x] **P5:** `run_round.py --round 1 --steps train,eval --exp E4_mix50`
 - *Xong khi:* mỗi thí nghiệm có `eval/metrics_rows.csv` và một dòng trong `docs/07`.
 
 ### Ngày 4 — So sánh, chọn cấu hình thắng
-- [ ] **P4:** `run_round.py --round 1 --steps winner,significance` (bootstrap chạy CPU). *Xong khi:* M3.
+- [x] **P4:** `run_round.py --round 1 --steps winner,significance` (bootstrap chạy CPU). *Xong khi:* M3.
 - [ ] **Cả nhóm (họp 14:00):** đọc `02_map_by_experiment.png`, `03_class_ap_delta.png`. Trả lời RQ1, RQ2 (`docs/01`). Ghi quyết định vào `docs/07`.
 - [ ] **P3:** phân tích vì sao cấu hình thắng tốt hơn (class nào, lát cắt nào tăng).
 - [ ] **P5:** cập nhật demo với model thắng.
@@ -77,9 +77,9 @@
 | Ngày | P1 | P2 | P3 | P4 | P5 | Vướng mắc |
 |---|---|---|---|---|---|---|
 | 1 | ✔ Duyệt báo cáo chia dữ liệu, xác nhận 4 tiêu chí M1 | ⏳ Đang train baseline (60 epoch) | ✔ Đọc `matching`/`mine`/`review`; đề xuất cap trọng số class `train` → đã thêm `class_weight_cap: rare` | ✔ M1 xong; kiểm tra `evaluate`/`significance`/`run_round` trên dữ liệu giả (sửa lỗi khi model không ra dự đoán nào) | ✔ Kiểm tra 6 biểu đồ + `build_ui` (Gradio) trên dữ liệu giả; dàn ý slide `docs/slide_outline.md` (slide 1–6 xong, 7–10 chờ số liệu) | Bản sửa `find_images`, chọn zip nhãn, cap trọng số chưa push lên `main` |
-| 2 | ✔ Duyệt `selection_summary.csv` (E0–E5 khớp số liệu) | ✔ Xong baseline 60 epoch + eval D_test, mAP=25.19% | | ✔ Xong mine,build,review vòng 1, 6 thư mục E0–E5 đã lên Drive, spearman=0.7413; đang chạy xong E3_mix70 | | |
-| 3 | ✔ Xong train+eval `E0_continue` (`mAP=25.05%`, `mAP50=46.00%`, `test_hard=24.82%`, `night=22.57%`) + chấm mắt 200/200 ảnh `review_sheet.csv` (nhãn nhiễu = `55.5%`; đã đồng bộ Drive) | | | | | |
-| 4 | | | | | | |
+| 2 | ✔ Duyệt `selection_summary.csv` (E0–E5 khớp số liệu) | ✔ Xong baseline 60 epoch + eval D_test, mAP=25.19% | ✔ Duyệt & chốt `docs/02_edge_cases.md` (đóng M2) | ✔ Xong `mine,build,review` vòng 1, 6 thư mục E0–E5 đã lên Drive, `spearman=0.7413` | ✔ Sinh & upload PNG baseline | |
+| 3 | ✔ Xong `E0_continue` (`mAP=25.05%`) + review 200/200 ảnh (`55.5%` nhiễu nhãn) | ✔ Xong `E1_random` (`mAP=26.16%`, `test_hard=25.95%`) | ✔ Xong `E2_hard100` (`mAP=27.02%`, `test_hard=26.87%`) | ✔ Xong `E3_mix70` (`mAP=26.88%`) & `E5_uncertainty` (`mAP=26.66%`) | ✔ Xong `E4_mix50` (`mAP=26.54%`) | Đủ 6/6 thí nghiệm 40 epochs |
+| 4 | ⏳ Chờ họp 14:00 | ⏳ Sẵn sàng hỗ trợ GPU Vòng 2 | ⏳ Phân tích vì sao `E2_hard100` thắng | ✔ Đóng M3: `winner = E2_hard100`, `bootstrap_ci.md` (500 resamples) hoàn tất | ⏳ Cập nhật biểu đồ Vòng 1 & demo với `E2_hard100` | Sẵn sàng chạy Vòng 2 |
 | 5 | | | | | | |
 | 6 | | | | | | |
 | 7 | | | | | | |

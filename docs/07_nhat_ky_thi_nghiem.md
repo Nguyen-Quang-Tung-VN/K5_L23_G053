@@ -6,21 +6,21 @@
 | Ngày | Vòng | Exp | Init | Ảnh mới | Ảnh dễ | mAP | mAP50 | mAP test_hard | mAP night | AP rider | AP motor | GPU giờ | Người chạy | Ghi chú |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 09/12/2026 | 0 | baseline | yolo26s.pt | 10000 | – | 25.19 | 46.12 | 24.92 | 22.64 | 16.72 | 16.40 | 3.40 h | Hưng | T4 batch=16, 60 epochs |
-| 10/12/2026 | 1 | E0_continue | baseline | 0 | 4000 | 25.05 | 46.00 | 24.82 | 22.57 | 16.44 | 16.08 | 0.70 h | Học | đối chứng, không thể thắng; RTX 2060 SUPER batch=16, 40 epochs (early stop ep 16, best ep 1) |
-| | 1 | E1_random | baseline | 4000 | 0 | | | | | | | | | |
-| | 1 | E2_hard100 | baseline | 4000 | 0 | | | | | | | | | |
-| | 1 | E3_mix70 | baseline | 2800 | 1200 | | | | | | | | | |
-| | 1 | E4_mix50 | baseline | 2000 | 2000 | | | | | | | | | |
-| | 1 | E5_uncertainty | baseline | 2800 | 1200 | | | | | | | | | chọn không cần nhãn |
+| 10/12/2026 | 1 | E0_continue | baseline | 0 | 4000 | 25.05 | 46.00 | 24.82 | 22.57 | 16.44 | 16.08 | 0.70 h | Học | đối chứng, không thể thắng; 40 epochs |
+| 10/12/2026 | 1 | E1_random | baseline | 4000 | 0 | 26.16 | 47.44 | 25.95 | 23.93 | 17.72 | 18.67 | | Hưng | 40 epochs, chọn ngẫu nhiên 4.000 ảnh |
+| 10/12/2026 | 1 | E2_hard100 | baseline | 4000 | 0 | 27.02 | 48.75 | 26.87 | 24.81 | 19.42 | 19.96 | 0.97 h | Thế Anh | Winner Vòng 1 (40 epochs, dẫn đầu 9/9 slice) |
+| 10/12/2026 | 1 | E3_mix70 | baseline | 2800 | 1200 | 26.88 | 48.57 | 26.73 | 24.40 | 19.82 | 19.98 | | Tùng | 40 epochs (tăng +0.25% so với bản chạy thử 20ep) |
+| 10/12/2026 | 1 | E4_mix50 | baseline | 2000 | 2000 | 26.54 | 48.16 | 26.39 | 24.19 | 19.92 | 19.74 | | A Tuấn | 40 epochs (Kaggle/Colab) |
+| 10/12/2026 | 1 | E5_uncertainty | baseline | 2800 | 1200 | 26.66 | 48.15 | 26.50 | 24.23 | 19.68 | 19.32 | | Tùng | chọn không cần nhãn (label-free), 40 epochs |
 | | 2 | (winner) | round_1 winner | | | | | | | | | | | |
 
 ## Quyết định
 | Ngày | Quyết định | Lý do / số liệu |
 |---|---|---|
-| | Top-3 edge case = | `edge_case_impact.csv` |
+| 09/12/2026 | Top-3 edge case = (1) Vật nhỏ (`size=small`), (2) Vật bị che khuất (`occluded=True`), (3) Ban đêm (`night`) + xe 2 bánh (`motorcycle`/`rider`/`bicycle`) | `edge_case_impact.csv` |
 | 10/12/2026 | Tỷ lệ nhãn nhiễu top-200 = `55.5%` (`111/200` ảnh lỗi nhãn GT: `50` thiếu nhãn, `41` lỗi/gộp/lệch box, `20` sai class) | `round_1/mining/review/review_sheet.csv` |
-| | Cấu hình thắng vòng 1 = | `round_1/winner.json` |
-| | Winner hơn E1_random có ý nghĩa? Δ = … [CI …] | `round_1/significance/bootstrap_ci.md` |
+| 10/12/2026 | Cấu hình thắng vòng 1 = `E2_hard100` (`mAP = 27.02%`, `+1.83%` vs baseline, dẫn đầu cả 9/9 slice) | `round_1/winner.json` |
+| 10/12/2026 | Winner hơn E1_random có ý nghĩa? Có (`p = 0.000`): `all` Δ = `+0.86` `[+0.68, +1.09]`; `test_hard` Δ = `+0.92` `[+0.73, +1.15]` | `round_1/significance/bootstrap_ci.md` |
 | 09/12/2026 | Spearman(unc_score, hard_score) = `0.7413` (trên 20.000 ảnh `D_pool`) | `round_1/mining/mining_summary.json` |
 
 ## Thay đổi config
@@ -39,3 +39,11 @@
 - **Kiểm tra trực quan Top-200 ảnh điểm khó cao nhất** (`round_1/mining/review/review_sheet.csv`, P1 chấm mắt 200/200 ảnh):
   - **Tỷ lệ nhãn nhiễu BDD100K = `55.5%` (`111/200` ảnh có `label_issue=y`; `89/200` = `44.5%` là ca khó thật do mô hình)**; phân theo bậc hạng: Top-50 = `54.0%` (`27/50`), Top-100 = `58.0%` (`58/100`).
   - **Cơ cấu 111 ảnh nhiễu nhãn:** `50` ảnh (`25.0%`) thiếu box GT thật (người đi bộ, xe đạp, ô tô, xe tải, biển cấm đỗ, đèn tín hiệu) làm dự đoán đúng bị phạt `fp_bg`; `41` ảnh (`20.5%`) lỗi khung bao (gộp nhiều vật vào 1 box rộng, cắt cụt chỉ khoanh chấm đèn/nóc xe làm trượt `IoU < 0.50`, hoặc vẽ trùng box); `20` ảnh (`10.0%`) gán sai class (hành khách trên xe buýt 2 tầng mui trần gán `rider`, đám đông người đi bộ gán `car`, xe tải/xe buýt lớn gán `car`, mô tô gán `bicycle`, bóng phản chiếu kính gán `car`). Kết quả giải thích vì sao cần pha ảnh dễ (`E3`/`E4`) và lọc nhiễu ở Vòng 2.
+
+## Kết quả kiểm định Bootstrap 95% CI (Vòng 1, 500 resamples)
+- `E2_hard100` vs `baseline`: `all` Δ = `+1.83` `[+1.61, +2.12]` (`p = 0.000` ✔), `test_hard` Δ = `+1.95` `[+1.70, +2.27]` (`p = 0.000` ✔)
+- `E2_hard100` vs `E1_random`: `all` Δ = `+0.86` `[+0.68, +1.09]` (`p = 0.000` ✔), `test_hard` Δ = `+0.92` `[+0.73, +1.15]` (`p = 0.000` ✔)
+- `E3_mix70` vs `E1_random`: `all` Δ = `+0.72` `[+0.50, +0.91]` (`p = 0.000` ✔), `test_hard` Δ = `+0.78` `[+0.56, +1.00]` (`p = 0.000` ✔)
+- `E5_uncertainty` (label-free) vs `E1_random`: `all` Δ = `+0.50` `[+0.30, +0.70]` (`p = 0.000` ✔), `test_hard` Δ = `+0.55` `[+0.33, +0.75]` (`p = 0.000` ✔)
+- `E4_mix50` vs `E1_random`: `all` Δ = `+0.38` `[+0.16, +0.59]` (`p = 0.000` ✔), `test_hard` Δ = `+0.44` `[+0.22, +0.64]` (`p = 0.000` ✔)
+- `E0_continue` vs `baseline`: `all` Δ = `-0.14` `[-0.22, -0.03]` (`p = 1.000` ✔ — xác nhận train thêm epoch trên dữ liệu cũ không cải thiện mà giảm nhẹ do overfit).
