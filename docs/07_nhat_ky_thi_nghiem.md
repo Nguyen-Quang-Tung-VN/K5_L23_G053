@@ -12,7 +12,8 @@
 | 10/12/2026 | 1 | E3_mix70 | baseline | 2800 | 1200 | 26.88 | 48.57 | 26.73 | 24.40 | 19.82 | 19.98 | | Tùng | 40 epochs (tăng +0.25% so với bản chạy thử 20ep) |
 | 10/12/2026 | 1 | E4_mix50 | baseline | 2000 | 2000 | 26.54 | 48.16 | 26.39 | 24.19 | 19.92 | 19.74 | | A Tuấn | 40 epochs (Kaggle/Colab) |
 | 10/12/2026 | 1 | E5_uncertainty | baseline | 2800 | 1200 | 26.66 | 48.15 | 26.50 | 24.23 | 19.68 | 19.32 | | Tùng | chọn không cần nhãn (label-free), 40 epochs |
-| | 2 | (winner) | round_1 winner | | | | | | | | | | | |
+| 10/12/2026 | 2 | E2_hard100 | R1 E2_hard100 | 4000 | 0 | 26.14 | 47.39 | 25.88 | 24.11 | 17.32 | 17.53 | 1.35 h | Học | Vòng 2 Cách A (công thức gốc, 16k pool còn lại, RTX 2060 SUPER) — HOLD Release Gate |
+| 10/12/2026 | 2 | E2_r2_clean_strat | R1 E2_hard100 | 4000 | 0 | 26.34 | 47.76 | 26.28 | 24.24 | 18.07 | 18.13 | 1.35 h | Học | Winner Vòng 2 Cách B (lọc fp_bg ≥ 0.55 + quota rare/rain/night; > Cách A +0.20 all / +0.40 hard, p≤0.01) — HOLD vs R1 |
 
 ## Quyết định
 | Ngày | Quyết định | Lý do / số liệu |
@@ -22,12 +23,16 @@
 | 10/12/2026 | Cấu hình thắng vòng 1 = `E2_hard100` (`mAP = 27.02%`, `+1.83%` vs baseline, dẫn đầu cả 9/9 slice) | `round_1/winner.json` |
 | 10/12/2026 | Winner hơn E1_random có ý nghĩa? Có (`p = 0.000`): `all` Δ = `+0.86` `[+0.68, +1.09]`; `test_hard` Δ = `+0.92` `[+0.73, +1.15]` | `round_1/significance/bootstrap_ci.md` |
 | 09/12/2026 | Spearman(unc_score, hard_score) = `0.7413` (trên 20.000 ảnh `D_pool`) | `round_1/mining/mining_summary.json` |
+| 10/12/2026 | Bổ sung lát cắt độc lập `test_normal` (`~test_hard`, 3.799 ảnh) làm Regression Suite kiểm chứng Stability | `R1 E2_hard100` đạt `30.25%` (`+1.16%` vs Baseline `29.09%`), không quên cảnh thường |
+| 10/12/2026 | Vòng 2 (RQ3 & Cách A vs B): `E2_r2_clean_strat` thắng `E2_hard100` R2 (`+0.20%` all / `+0.40%` test_hard, `p ≤ 0.01`), nhưng cả 2 giảm so với R1 Champion (`-0.69%` / `-0.88%`) | `round_2/significance/bootstrap_ci.md` — **MLOps Release Gate: HOLD Vòng 2, DEPLOY `R1 E2_hard100` (`27.02%`)** |
 
 ## Thay đổi config
 | Ngày | Khoá | Cũ → Mới | Lý do |
 |---|---|---|---|
 | 2026-12-09 | `mining.class_weight_cap` | (không có) → `rare` | Trên D_base thật, class `train` (25 box) có w = 5,21 = 63× `car`, chiếm 52% tổng trọng số; một dự đoán `train` báo nhầm lấn át cả `hard_score` lẫn `unc_score`. Cap bằng class hiếm nặng nhất (`motorcycle`) → `train` ≈ 16× `car`; thứ hạng giữa 9 class còn lại không đổi (P3) |
 | 2026-12-09 | `finetune.epochs` / `patience` | `20` → `40` / `10` → `15` | Tăng số epoch fine-tune lên 40 (và `patience=15`) để mô hình hội tụ đủ trước khi đánh giá Vòng 1 |
+| 2026-12-10 | `mining.fp_noise_conf`, `fp_weight_clean`, `fp_cap` & `E2_r2_clean_strat` | (nhánh `develop`) → `0.55 / 0.25 / 0.50` + `stratified_quotas: {has_rare: 0.30, rain_snow: 0.22, night: 0.38}` | Thử nghiệm đối chứng Cách B (chuẩn Workshop 09 Slide 13 + Workshop 10 Slide 21/23) chống bẫy nhãn nhiễu `fp_bg` và giữ quota lát cắt yếu ở Vòng 2 |
+| 2026-12-10 | `all_slices` & `significance.slices` | thêm `test_normal` (`~test_hard`) | Bổ sung Regression Suite độc lập (3.799 ảnh) trong `D_test` để đo Stability và vận hành MLOps Release Gate 3 cửa |
 
 ## Ghi chú Vòng 1 (Mining & Selection)
 - **Tương quan `unc_score` vs `hard_score`:** `spearman_unc_vs_hard = 0.7413` trên 20.000 ảnh `D_pool` — cho thấy chọn ảnh không cần nhãn (`E5_uncertainty`) bám khá sát độ khó thật.
@@ -47,3 +52,19 @@
 - `E5_uncertainty` (label-free) vs `E1_random`: `all` Δ = `+0.50` `[+0.30, +0.70]` (`p = 0.000` ✔), `test_hard` Δ = `+0.55` `[+0.33, +0.75]` (`p = 0.000` ✔)
 - `E4_mix50` vs `E1_random`: `all` Δ = `+0.38` `[+0.16, +0.59]` (`p = 0.000` ✔), `test_hard` Δ = `+0.44` `[+0.22, +0.64]` (`p = 0.000` ✔)
 - `E0_continue` vs `baseline`: `all` Δ = `-0.14` `[-0.22, -0.03]` (`p = 1.000` ✔ — xác nhận train thêm epoch trên dữ liệu cũ không cải thiện mà giảm nhẹ do overfit).
+
+## Kết quả Vòng 2 (M4 · Cách A vs Cách B), Chẩn đoán Workshop 09/10 & ONNX Benchmark (nhánh `develop`)
+- **Mining Vòng 2 trên 16.000 ảnh `D_pool` còn lại** (`0` ảnh trùng Vòng 1; `spearman_unc_vs_hard = 0.6333`):
+  - `E2_hard100` (Cách A): `night = 40.50%`, `has_rare = 21.95%`, `1.214` box `fp_bg (conf ≥ 0.55)`.
+  - `E2_r2_clean_strat` (Cách B): `night = 55.70%` (`+15.2%`), `has_rare = 30.05%` (`+8.1%`), **giảm 32.1% bẫy `fp_bg` nhiễu** (`1.214 → 824`), khác biệt **1.286/4.000 ảnh (`32.2%`)** so với Cách A.
+- **Paired Bootstrap 95% CI Vòng 2 (500 resamples trên `all`, `test_hard`, `test_normal`):**
+  - `E2_r2_clean_strat` vs `E2_hard100` (R2): `all` Δ = `+0.20` `[+0.03, +0.37]` (`p = 0.010` ✔); `test_hard` Δ = `+0.40` `[+0.21, +0.60]` (`p = 0.000` ✔); `test_normal` Δ = `-0.31` `[-0.49, -0.11]` (`p = 0.996` ✔ — minh chứng thực nghiệm rõ nét đánh đổi *Plasticity vs. Stability* khi ép quota `night/rare` mà không replay `D_base`).
+  - `E2_r2_clean_strat` vs `R1_E2_hard100`: `all` Δ = `-0.69` `[-0.91, -0.51]` (`p = 1.000` ✔); `E2_hard100` (R2) vs `R1_E2_hard100`: `all` Δ = `-0.88` `[-1.11, -0.69]` (`p = 1.000` ✔).
+  - **Kết luận RQ3 & MLOps Release Gate:** Fine-tune nối tiếp Vòng 2 với 0% replay trên phần pool đã cạn class hiếm (`has_rare` còn `11.27%`) gây *negative diminishing returns / sequential drift*. Release Gate 3 cửa tự động **HOLD Vòng 2** và **DEPLOY `R1 E2_hard100` (`27.02%`)**; muốn Vòng 2 tăng tiếp cần train cộng dồn (`D_base + R1_hard + R2_hard`).
+- **TIDE Oracle ΔmAP trên Baseline (Workshop 10 Slide 15):** `Miss (FN)` `+57.28 pts` (`70.911` box) · `Loc` `+8.36 pts` (`41.308`) · `Cls` `+5.93 pts` (`3.105`) · `Bkg FP` `+1.31 pts` (`25.744`) · `Dup` `0.00 pts` (`571`).
+- **Phân tích đối tượng & An toàn VRU (`R1 E2_hard100` vs `Baseline`):**
+  - Cứu được **`5.021` ca `FN → TP`** (ròng **VRU `+182` đối tượng**), đồng thời **giảm `2.742` False Positives** (`29.420 → 26.678`, tức `FP/ảnh`: `2.94 → 2.67`, `-9.3%`).
+  - **VRU mean AP** (`pedestrian/rider/motorcycle/bicycle`): tăng từ **`19.56%` → `22.14%` (`+2.58 điểm %`)**; tỷ lệ nhầm `rider → pedestrian` giảm `12.77% → 10.64%`, `truck → car` giảm `15.37% → 11.50%`, `motorcycle → bicycle` giảm `5.87% → 4.13%`.
+- **ONNX Export & FPS Benchmark (`R1_E2_hard100`, `RTX 2060 SUPER`, `imgsz=640`, batch=1):**
+  - `best.pt`: `19.8 MB` (`9.47M` params, `20.8 GFLOPs`) → `best.onnx` (`onnxslim`): `38.2 MB`.
+  - **Ultralytics E2E FP16 trên khung hình 1280×720:** **`14.83 ms/frame` (`67.4 FPS`)** — vượt > 2,2× ngưỡng real-time 30 FPS của camera ADAS; PyTorch FP32 CUDA: `17.80 ms` (`56.2 FPS`); ONNX Runtime CPU (Core i3-8100): `85.09 ms` (`11.8 FPS`).

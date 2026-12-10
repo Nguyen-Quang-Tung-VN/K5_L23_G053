@@ -55,19 +55,19 @@
 
 ### Ngày 4 — So sánh, chọn cấu hình thắng
 - [x] **P4:** `run_round.py --round 1 --steps winner,significance` (bootstrap chạy CPU). *Xong khi:* M3.
-- [ ] **Cả nhóm (họp 14:00):** đọc `02_map_by_experiment.png`, `03_class_ap_delta.png`. Trả lời RQ1, RQ2 (`docs/01`). Ghi quyết định vào `docs/07`.
-- [ ] **P3:** phân tích vì sao cấu hình thắng tốt hơn (class nào, lát cắt nào tăng).
-- [ ] **P5:** cập nhật demo với model thắng.
+- [x] **Cả nhóm (họp 14:00):** đọc `02_map_by_experiment.png`, `03_class_ap_delta.png`. Trả lời RQ1, RQ2 (`docs/01`). Ghi quyết định vào `docs/07`.
+- [x] **P3 / nhánh `develop`:** phân tích vì sao cấu hình thắng tốt hơn (`diagnostics.py`: TIDE Oracle, Confusion Matrix, VRU, `Test_normal` Stability).
+- [x] **P5 / nhánh `develop`:** cập nhật demo với model thắng (`demo/streamlit_app.py`).
 
 ### Ngày 5 — Vòng 2
-- [ ] **P4 (+ P2 hỗ trợ GPU):** `run_round.py --round 2`. *Xong khi:* M4.
-- [ ] **P3:** phân tích lỗi vòng 2 (`round_2/mining/mining_summary.json`). Trả lời RQ3.
-- [ ] **P5 + P1:** toàn bộ biểu đồ, viết phần số liệu trong slide.
+- [x] **P1 (nhánh `develop`):** `run_round.py --round 2` (đối chứng Cách A `E2_hard100` vs Cách B `E2_r2_clean_strat` + Bootstrap 500 lần). *Xong khi:* M4.
+- [x] **P1 (nhánh `develop`):** phân tích lỗi vòng 2 (`round_2/mining/mining_summary.json`, `bootstrap_ci.md`). Trả lời RQ3 & chốt MLOps Release Gate.
+- [x] **P1 (nhánh `develop`):** xuất trọn bộ 10 biểu đồ (`01`–`10`), ONNX benchmark, điền toàn bộ số liệu trong `docs/slide_outline.md`.
 
 ### Ngày 6 — Đóng băng, demo, báo cáo
-- [ ] **Cả nhóm:** M5 lúc 12:00. Chỉ sửa slide/demo, không chạy thí nghiệm mới.
-- [ ] **P5:** demo hoàn chỉnh: tab so sánh (chọn ảnh đêm/class hiếm), tab số liệu, tab ảnh khó.
-- [ ] **P1–P4:** mỗi người viết 1–2 slide phần mình phụ trách.
+- [x] **Nhánh `develop`:** M5 đóng băng số liệu đầy đủ (9 model × 10 lát cắt trong `runs/results.csv`).
+- [x] **Nhánh `develop`:** Demo Streamlit 5 tab hoàn chỉnh (`demo/streamlit_app.py`): Tổng quan & Ma trận điểm yếu 2D, Audit 55.5% & CVAT XML, Kết quả R1–R2 & Release Gate, Phòng Lab so sánh ảnh (Top ca `FN→TP` + Ground Truth + tải ảnh ngoài), Video `.mp4` & ONNX FPS.
+- [x] **Nhánh `develop`:** Hoàn thiện toàn bộ nội dung số liệu Slide 7–10 trong `docs/slide_outline.md`.
 
 ### Ngày 7 — Dự phòng + tập dượt
 - [ ] Tập dượt trọn bài 2 lần, bấm giờ. Quay video demo dự phòng (lỡ mạng/Colab lỗi).
@@ -79,7 +79,7 @@
 | 1 | ✔ Duyệt báo cáo chia dữ liệu, xác nhận 4 tiêu chí M1 | ⏳ Đang train baseline (60 epoch) | ✔ Đọc `matching`/`mine`/`review`; đề xuất cap trọng số class `train` → đã thêm `class_weight_cap: rare` | ✔ M1 xong; kiểm tra `evaluate`/`significance`/`run_round` trên dữ liệu giả (sửa lỗi khi model không ra dự đoán nào) | ✔ Kiểm tra 6 biểu đồ + `build_ui` (Gradio) trên dữ liệu giả; dàn ý slide `docs/slide_outline.md` (slide 1–6 xong, 7–10 chờ số liệu) | Bản sửa `find_images`, chọn zip nhãn, cap trọng số chưa push lên `main` |
 | 2 | ✔ Duyệt `selection_summary.csv` (E0–E5 khớp số liệu) | ✔ Xong baseline 60 epoch + eval D_test, mAP=25.19% | ✔ Duyệt & chốt `docs/02_edge_cases.md` (đóng M2) | ✔ Xong `mine,build,review` vòng 1, 6 thư mục E0–E5 đã lên Drive, `spearman=0.7413` | ✔ Sinh & upload PNG baseline | |
 | 3 | ✔ Xong `E0_continue` (`mAP=25.05%`) + review 200/200 ảnh (`55.5%` nhiễu nhãn) | ✔ Xong `E1_random` (`mAP=26.16%`, `test_hard=25.95%`) | ✔ Xong `E2_hard100` (`mAP=27.02%`, `test_hard=26.87%`) | ✔ Xong `E3_mix70` (`mAP=26.88%`) & `E5_uncertainty` (`mAP=26.66%`) | ✔ Xong `E4_mix50` (`mAP=26.54%`) | Đủ 6/6 thí nghiệm 40 epochs |
-| 4 | ⏳ Chờ họp 14:00 | ⏳ Sẵn sàng hỗ trợ GPU Vòng 2 | ⏳ Phân tích vì sao `E2_hard100` thắng | ✔ Đóng M3: `winner = E2_hard100`, `bootstrap_ci.md` (500 resamples) hoàn tất | ⏳ Cập nhật biểu đồ Vòng 1 & demo với `E2_hard100` | Sẵn sàng chạy Vòng 2 |
+| 4 | ✔ Hoàn tất M4 Vòng 2 Cách A (`26.14%`) & Cách B (`26.34%`), M5 (10 biểu đồ + TIDE + ONNX `67.4 FPS`), M6 (Streamlit 5 tab) trên nhánh `develop` | ⏳ Sẵn sàng hỗ trợ GPU Vòng 2 | ⏳ Phân tích vì sao `E2_hard100` thắng | ✔ Đóng M3: `winner = E2_hard100`, `bootstrap_ci.md` (500 resamples) hoàn tất | ⏳ Cập nhật biểu đồ Vòng 1 & demo với `E2_hard100` | Nhánh `develop` đã đóng M1–M6 sẵn sàng demo |
 | 5 | | | | | | |
 | 6 | | | | | | |
 | 7 | | | | | | |

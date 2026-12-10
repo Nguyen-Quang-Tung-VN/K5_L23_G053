@@ -121,39 +121,50 @@ Cùng tổng 4.000 ảnh, cùng epoch, cùng seed — chỉ khác **dữ liệu*
 
 ---
 
-## Slide 7 — [CHỜ SỐ LIỆU · Ngày 2] Baseline sai ở đâu
-- Hình: `01_edge_case_impact.png`.
-- Điền: baseline mAP = ___ · mAP D_test_hard = ___ · mAP night = ___ · AP rider = ___ · AP motorcycle = ___ (`docs/07`, dòng baseline).
-- Top-3 edge case = ___ (`docs/02`, P3 chốt; so trong cùng cột `type` của `edge_case_impact.csv`).
-- Tỷ lệ nhãn nhiễu trong top-200 = ___ % (`review_sheet.csv`).
+## Slide 7 — [ĐÃ ĐIỀN SỐ LIỆU · M2] Baseline sai ở đâu & Audit 55,5% nhãn nhiễu
+- Hình: `01_edge_case_impact.png`, `07_weak_slice_heatmap.png`, `08_confusion_and_tide.png`.
+- Số liệu Baseline M0 (`D_test` 10.000 ảnh): **mAP = 25.19%** · mAP50 = **46.12%** · `Test_hard` = **24.92%** · `Test_normal` = **29.09%** · `night` = **22.64%** · AP `rider` = **16.72%** · AP `motorcycle` = **16.40%** · VRU mean AP = **19.56%**.
+- **Top-3 edge case (`edge_case_impact.csv`):** (1) Vật nhỏ `size=small` (recall `46.3%`, chiếm `55.4%` box → giới hạn độ phân giải `imgsz=640`), (2) Vật bị che khuất `occluded=True` (recall `54.6%`), (3) Ban đêm `night` (`22.64%`) + xe 2 bánh (`motorcycle`/`rider`/`bicycle`).
+- **TIDE Oracle ΔmAP (Workshop 10 Slide 15):** `Miss (FN)` **`+57.28 pts`** (`70.911` box) · `Loc` `+8.36 pts` · `Cls` `+5.93 pts` · `Bkg FP` `+1.31 pts` · `Dup` `0.00 pts`.
+- **Audit thủ công Top-200 ảnh khó nhất (`review_sheet.csv`, Workshop 10 Slide 21):** **`55.5%` (`111/200`) là lỗi nhãn GT gốc BDD100K** (`50` thiếu nhãn = `25.0%`, `41` lệch/gộp/trùng box = `20.5%`, `20` sai class = `10.0%`), **`44.5%` (`89/200`) là lỗi thật của model**.
 
-## Slide 8 — [CHỜ SỐ LIỆU · Ngày 4] Kết quả vòng 1: E0–E5
-- Hình: `02_map_by_experiment.png`, `06_bootstrap_ci.png`; phụ: `03_class_ap_delta.png`, `04_selection_composition.png`.
-- Điền: cấu hình thắng = ___ (`round_1/winner.json`); Δ so với E1_random = ___ [CI ___, ___] (`bootstrap_ci.md`).
-- Trả lời RQ1, RQ2, RQ4 — mỗi câu một dòng, kèm ✔ hoặc "chưa phân biệt được".
-- Spearman(`unc_score`, `hard_score`) = ___ (`mining_summary.json`).
+## Slide 8 — [ĐÃ ĐIỀN SỐ LIỆU · M3] Kết quả vòng 1: E0–E5 & Kiểm định Bootstrap 95% CI
+- Hình: `02_map_by_experiment.png`, `06_bootstrap_ci.png`, `03_class_ap_delta.png`, `09_plasticity_vs_stability.png`.
+- **Cấu hình thắng Vòng 1 = `E2_hard100`** (`mAP = 27.02%`, `mAP50 = 48.75%`, dẫn đầu **10/10 lát cắt** gồm cả `Test_hard = 26.87%` và `Test_normal = 30.25%`):
+  - **RQ1 (Hard vs Random):** **CÓ ✔** — `E2_hard100` vượt `E1_random` (`26.16%`) **`+0.86 pts` `[+0.68, +1.09]`** (`p = 0.000` ✔); trên `Test_hard` vượt **`+0.92 pts` `[+0.73, +1.15]`** (`p = 0.000` ✔).
+  - **RQ2 (100% Hard vs Mix):** **100% Hard thắng ✔** — `E2_hard100` (`27.02%`) > `E3_mix70` (`26.88%`) > `E4_mix50` (`26.54%`), không bị catastrophic forgetting (`Test_normal` tăng `+1.16 pts` lên `30.25%`!).
+  - **Đối chứng `E0_continue`:** `25.05%` (`-0.14 pts`, `p = 1.000`) → khẳng định train thêm epoch trên dữ liệu cũ không có lợi.
+  - **RQ4 (Label-free `E5_uncertainty`):** **`26.66%`** — giữ lại **80.3%** mức tăng của `E2_hard100`, vượt `E1_random` **`+0.50 pts` `[+0.30, +0.70]`** (`p = 0.000` ✔), `Spearman(unc_score, hard_score) = 0.7413`.
+- **Cấp đối tượng & VRU:** `R1 E2_hard100` cứu **`5.021` ca `FN → TP`** (`+182` ròng VRU), giảm **`2.742` FP** (`FP/ảnh`: `2.94 → 2.67`), nâng **VRU mean AP** từ **`19.56% → 22.14%` (`+2.58 pts`)**, giảm nhầm `rider→pedestrian` (`12.77% → 10.64%`) và `truck→car` (`15.37% → 11.50%`).
 
-## Slide 9 — [CHỜ SỐ LIỆU · Ngày 5] Vòng 2 + demo trực tiếp
-- Hình: `05_rounds.png` (baseline → winner vòng 1 → vòng 2). Trả lời RQ3.
-- **Demo Gradio** (`notebooks/04_figures_and_demo.ipynb`, `demo/app.py --share`): tab "So sánh model" — baseline vs model thắng
-  trên 2–3 ảnh đêm/mưa chọn sẵn; tab "Hard examples". Có **video dự phòng** nếu mạng/Colab lỗi.
+## Slide 9 — [ĐÃ ĐIỀN SỐ LIỆU · M4–M6] Vòng 2 (Cách A vs Cách B), Release Gate & Demo Streamlit
+- Hình: `05_rounds.png`, `10_noise_audit_and_rescued.png`, và benchmark ONNX FPS.
+- **RQ3 (Vòng 2 — 16.000 ảnh `D_pool` còn lại, 0 ảnh trùng Vòng 1):**
+  - **Cách B (`E2_r2_clean_strat` — bỏ phạt `fp_bg ≥ 0.55`, quota `has_rare/rain_snow/night`, giảm 32.1% bẫy nhiễu):** `mAP = 26.34%`, `Test_hard = 26.28%` — **thắng có ý nghĩa thống kê trước Cách A (`E2_hard100` R2: `26.14%` / `25.88%`)** với `Δ_all = +0.20 [+0.03, +0.37]` (`p = 0.010` ✔) và `Δ_hard = +0.40 [+0.21, +0.60]` (`p = 0.000` ✔).
+  - Tuy nhiên, cả 2 mô hình Vòng 2 đều **giảm so với Champion Vòng 1 (`27.02%`)** (`-0.69` / `-0.88 pts`, `p = 1.000`) do fine-tune nối tiếp 0% replay khi `D_pool` đã cạn class hiếm (`has_rare` còn `11.3%`) → **MLOps Release Gate tự động HOLD Vòng 2 và DEPLOY `R1 E2_hard100` (`27.02%`)**.
+- **Triển khai & Demo trực tiếp:**
+  - Export ONNX (`onnxslim`, `38.2 MB`), đo trên `RTX 2060 SUPER` (1280×720): **`67.4 FPS` (`14.83 ms/frame`)** — gấp > 2,2× chuẩn real-time 30 FPS ADAS.
+  - **Streamlit Storytelling Dashboard 5 tab (`streamlit run demo/streamlit_app.py`):** Ma trận điểm yếu 2D · Trình duyệt 200 ảnh Audit 55,5% + xuất CVAT 1.1 XML · Bảng Release Gate & Bootstrap CI · So sánh ảnh (`Baseline` vs `R1 Winner` trên Top ca cứu `FN → TP` + ảnh ngoài miền) · So sánh Video `.mp4` & ONNX FPS.
 
-## Slide 10 — [CHỜ SỐ LIỆU · Ngày 6] Kết luận, giới hạn, hướng tiếp
-- Kết luận: chỉ dùng câu chốt của `docs/08` **nếu** slide 8 có ✔ cho cấu hình thắng so với E1_random.
-- Giới hạn (đã biết trước): mỗi thí nghiệm chạy 1 seed (CI chỉ đo độ bất định của tập test); mAP tính với `max_det = 300`
-  (COCO chuẩn dùng 100); `hard_score` cần nhãn của pool — E5 là bản không cần nhãn.
-- Hướng tiếp: thay D_pool bằng dữ liệu mới, active learning hoàn toàn không nhãn, nhiều seed.
+## Slide 10 — [ĐÃ ĐIỀN SỐ LIỆU · M5–M6] Kết luận, Root Cause (Data vs Model) & Hướng tiếp
+- **Kết luận chính (đạt ✔ Bootstrap 95% CI):** Chọn đúng ảnh model làm sai (`E2_hard100`) giúp YOLO26s tăng **`+1.83 điểm %` mAP** (`+2.58 pts` VRU AP) — vượt trội so với chọn ngẫu nhiên (`+0.86 pts`, `p = 0.000`), không làm tụt `Test_normal` (`+1.16 pts`), và bản không cần nhãn `E5_uncertainty` vẫn giữ được **80,3%** hiệu quả.
+- **Phân tách Root Cause (Workshop 10 Slide 24 & 27):**
+  - *Team Data:* Sửa `55.5%` nhãn nhiễu ở đỉnh (`high-conf FP` → CVAT XML), chuẩn hóa guideline `rider/pedestrian` & `truck/car`, gộp cộng dồn (`D_base + R1 + R2`) thay vì fine-tune nối tiếp 0% replay khi chạy nhiều vòng.
+  - *Team Model:* Vật nhỏ `< 32² px` chiếm `55.4%` box nhưng APs vẫn thấp (`~10%`) → cần tăng độ phân giải (`imgsz=960/1280`), SAHI hoặc P2 small-object head ở giai đoạn kế tiếp.
+- **Giới hạn minh bạch:** Mỗi cấu hình chạy 1 seed (`seed=42`, CI đo bất định tập `D_test`); đánh giá dùng `max_det = 300`; ONNX Runtime CUDA cần DLL CUDA 13 nên benchmark ORT chạy CPU (`11.8 FPS`) song song PyTorch GPU E2E (`67.4 FPS`).
 
 ---
 
 ## Hình và nguồn số liệu
-| Hình | File (`K5_L23_G053_shared/figures/`) | Có từ |
+| Hình | File (`reports/figures/`) | Nội dung |
 |---|---|---|
-| Edge case baseline | `01_edge_case_impact.png` | Ngày 2 |
-| mAP theo thí nghiệm | `02_map_by_experiment.png` | Ngày 4 |
-| Δ AP từng class | `03_class_ap_delta.png` | Ngày 4 |
-| Thành phần tập ảnh khó | `04_selection_composition.png` | Ngày 2 (sau `mine,build`) |
-| mAP qua các vòng | `05_rounds.png` | Ngày 5 |
-| Khoảng tin cậy bootstrap | `06_bootstrap_ci.png` | Ngày 4 |
-
-Vẽ lại bằng `notebooks/04_figures_and_demo.ipynb` mỗi khi có kết quả mới. Ngày 6, 12:00 đóng băng số liệu — sau mốc này không đổi số trên slide.
+| Edge case baseline | `01_edge_case_impact.png` | Top edge case kéo tụt baseline |
+| mAP theo thí nghiệm | `02_map_by_experiment.png` | So sánh E0–E5 trên 5 lát cắt (gồm `test_normal`) |
+| Δ AP từng class | `03_class_ap_delta.png` | Heatmap thay đổi AP 10 class vs baseline |
+| Thành phần tập ảnh khó | `04_selection_composition.png` | Thành phần tập chọn so với `D_pool` |
+| mAP qua các vòng | `05_rounds.png` | Tiến trình Baseline → R1 Winner → R2 (`all / test_hard / test_normal`) |
+| Khoảng tin cậy bootstrap | `06_bootstrap_ci.png` | Paired Bootstrap 95% CI |
+| Ma trận điểm yếu 2D | `07_weak_slice_heatmap.png` | `Timeofday × Weather` & `Điều kiện × Thuộc tính` (Workshop 09) |
+| Confusion Matrix & TIDE | `08_confusion_and_tide.png` | Confusion Matrix (+Miss) & TIDE Oracle ΔmAP (Workshop 10) |
+| Plasticity vs Stability | `09_plasticity_vs_stability.png` | `Δ Test_hard` vs `Δ Test_normal` & VRU Safety AP |
+| Audit 55.5% & Cứu lỗi | `10_noise_audit_and_rescued.png` | Thanh Audit Top-200 & ca cứu `FN → TP` / giảm FP |

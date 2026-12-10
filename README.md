@@ -105,9 +105,13 @@ python run_round.py --round 1 --steps winner,significance   # chọn winner + kh
 # 4. Vòng 2: khởi tạo từ model thắng vòng 1, đào tiếp trên phần pool còn lại
 python run_round.py --round 2
 
-# 5. Biểu đồ + demo
+# 5. Biểu đồ + Phân tích Workshop 09/10 + ONNX Benchmark + Demo
 python scripts/make_figures.py
-python demo/app.py
+python -m pipeline.diagnostics                 # TIDE Oracle, Confusion Matrix, 2D Weak Slices, VRU, Release Gate
+python scripts/make_extended_figures.py        # biểu đồ 07..10
+python scripts/export_onnx_benchmark.py        # xuất ONNX & đo FPS thực tế
+streamlit run demo/streamlit_app.py            # Demo Streamlit 5 tab (nhánh develop)
+python demo/app.py                             # Demo Gradio gốc của nhóm
 ```
 
 ## Kết quả đầu ra chính
