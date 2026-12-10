@@ -2,8 +2,14 @@ ultralytics>=8.4.0      # YOLO26
 pycocotools>=2.0.7
 numpy
 pandas
+scipy
 pyyaml
 tqdm
 pillow
 matplotlib
-gradio>=4.0             # demo
+gradio>=4.0             # demo gốc
+streamlit>=1.40         # demo nâng cao (nhánh develop)
+plotly>=5.20
+onnx
+onnxslim
+onnxruntime             # hoặc onnxruntime-gpu khi chạy trên CUDA

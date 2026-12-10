@@ -39,6 +39,14 @@ def compute_hard_scores(images: pd.DataFrame, gt: pd.DataFrame, preds: pd.DataFr
 
     parts = [agg(gt_out, ["fn"], "fn"), agg(gt_out, ["tp_loose"], "loose"),
              agg(pr_out, ["fp_bg", "fp_dup"], "fp"), agg(pr_out, ["fp_cls"], "clsconf")]
+    fp_noise_conf = float(mcfg.get("fp_noise_conf", 0.80))
+    fp_high = pr_out[(pr_out["status"] == "fp_bg") & (pr_out["conf"] >= fp_noise_conf)]
+    fp_clean_df = pr_out[(pr_out["status"] == "fp_dup")
+                         | ((pr_out["status"] == "fp_bg") & (pr_out["conf"] < fp_noise_conf))]
+    parts.extend([
+        fp_high.groupby("name")["w"].agg(["size", "sum"]).rename(columns={"size": "n_fp_highconf", "sum": "w_fp_highconf"}),
+        fp_clean_df.groupby("name")["w"].agg(["size", "sum"]).rename(columns={"size": "n_fp_clean", "sum": "w_fp_clean"}),
+    ])
     sc = images[[c for c in TAG_COLS if c in images.columns]].set_index("name")
     for p in parts:
         sc = sc.join(p, how="left")
@@ -50,6 +58,15 @@ def compute_hard_scores(images: pd.DataFrame, gt: pd.DataFrame, preds: pd.DataFr
            + mcfg["cls_conf_weight"] * sc["w_clsconf"] + mcfg["loc_weight"] * sc["w_loose"])
     sc["raw_score"] = raw
     sc["hard_score"] = raw / np.sqrt(np.maximum(sc["n_boxes"], 1)) if mcfg["normalize"] == "sqrt_gt" else raw
+
+    # Noise-resistant clean score (Workshop 10 Slide 21/23): exclude high-conf fp_bg (missing GT candidates) & cap FP
+    fp_cap = float(mcfg.get("fp_cap", 0.50))
+    fp_w_clean = float(mcfg.get("fp_weight_clean", 0.25))
+    w_fp_capped = np.minimum(sc["w_fp_clean"], fp_cap)
+    raw_clean = (mcfg["fn_weight"] * sc["w_fn"] + fp_w_clean * w_fp_capped
+                 + mcfg["cls_conf_weight"] * sc["w_clsconf"] + mcfg["loc_weight"] * sc["w_loose"])
+    sc["hard_score_clean"] = (raw_clean / np.sqrt(np.maximum(sc["n_boxes"], 1))
+                              if mcfg["normalize"] == "sqrt_gt" else raw_clean)
     sc = sc.sort_values("hard_score", ascending=False).reset_index()
     sc.insert(1, "rank", np.arange(1, len(sc) + 1))
     return sc, gt_out, pr_out
@@ -75,10 +92,14 @@ def uncertainty_scores(names: pd.Series, preds: pd.DataFrame, w_c: np.ndarray, m
 def summarize(gt_out, pr_out, w_c, cfg) -> dict:
     names = class_names(cfg)
     per_cls = gt_out.groupby("cls")["status"].apply(lambda s: float((s == "fn").mean()))
+    fp_noise_conf = float(cfg["mining"].get("fp_noise_conf", 0.80))
+    n_fp_hc = int(((pr_out["status"] == "fp_bg") & (pr_out["conf"] >= fp_noise_conf)).sum())
     return {
         "n_gt": int(len(gt_out)), "n_pred_at_conf_thr": int(len(pr_out)),
         "gt_status": gt_out["status"].value_counts().to_dict(),
         "pred_status": pr_out["status"].value_counts().to_dict(),
+        "n_fp_highconf": n_fp_hc,
+        "fp_noise_conf": fp_noise_conf,
         "fn_rate_per_class": {names[int(k)]: round(v, 4) for k, v in per_cls.items()},
         "class_weights": {n: round(float(w), 4) for n, w in zip(names, w_c)},
         "class_weight_power": cfg["mining"]["class_weight_power"],

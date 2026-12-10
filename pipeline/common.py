@@ -164,7 +164,7 @@ def slice_mask(images: pd.DataFrame, spec: dict) -> pd.Series:
 
 
 def all_slices(images: pd.DataFrame, cfg) -> dict[str, pd.Series]:
-    """'all' + every configured slice + 'test_hard' (union defined by metadata)."""
+    """'all' + every configured slice + 'test_hard' (union) + 'test_normal' (complement)."""
     out = {"all": pd.Series(True, index=images.index)}
     for name, spec in (cfg.get("slices") or {}).items():
         out[name] = slice_mask(images, spec)
@@ -172,6 +172,7 @@ def all_slices(images: pd.DataFrame, cfg) -> dict[str, pd.Series]:
     for name in cfg.get("test_hard_union") or []:
         union |= out[name]
     out["test_hard"] = union
+    out["test_normal"] = ~union
     return out
 
 

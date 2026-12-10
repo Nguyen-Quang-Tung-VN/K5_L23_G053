@@ -22,7 +22,40 @@ import zlib
 import numpy as np
 import pandas as pd
 
-from pipeline.common import Paths, class_col, class_names, load_config, load_split, write_data_yaml, write_list
+from pipeline.common import Paths, all_slices, class_col, class_names, load_config, load_split, write_data_yaml, write_list
+
+
+def _select_ranked(scores: pd.DataFrame, score_col: str, n_new: int, cfg: dict,
+                   quotas: dict[str, float] | None = None) -> list[str]:
+    """Select top-n_new image names by score_col, optionally enforcing minimum slice quotas."""
+    ranked = scores.sort_values(score_col, ascending=False).reset_index(drop=True)
+    if not quotas:
+        return ranked["name"].head(n_new).tolist()
+    masks = all_slices(ranked, cfg)
+    picked: list[str] = []
+    picked_set: set[str] = set()
+    for sl_name, share in quotas.items():
+        if sl_name not in masks:
+            raise KeyError(f"Unknown stratified_quotas slice: {sl_name}")
+        target = min(int(round(n_new * float(share))), n_new - len(picked))
+        if target <= 0:
+            continue
+        sub = ranked.loc[masks[sl_name], "name"]
+        added = 0
+        for nm in sub:
+            if nm not in picked_set:
+                picked.append(nm)
+                picked_set.add(nm)
+                added += 1
+                if added >= target:
+                    break
+    for nm in ranked["name"]:
+        if len(picked) >= n_new:
+            break
+        if nm not in picked_set:
+            picked.append(nm)
+            picked_set.add(nm)
+    return picked[:n_new]
 
 
 def composition(df: pd.DataFrame, cfg, label: str) -> list[dict]:
@@ -54,12 +87,16 @@ def build(cfg: dict, rnd: int, exp: str, scores: pd.DataFrame | None = None) -> 
     pool_images, _ = load_split(paths, "pool")
     pool_images = pool_images[pool_images["name"].isin(set(scores["name"]))]  # already excludes used images
     n_new = min(int(ecfg["n_new"]), len(scores))
+    quotas = ecfg.get("stratified_quotas")
     if ecfg["source"] == "hard":
-        new = scores.sort_values("hard_score", ascending=False)["name"].head(n_new).tolist()
+        new = _select_ranked(scores, "hard_score", n_new, cfg, quotas=quotas)
+    elif ecfg["source"] == "hard_clean":
+        col = "hard_score_clean" if "hard_score_clean" in scores.columns else "hard_score"
+        new = _select_ranked(scores, col, n_new, cfg, quotas=quotas)
     elif ecfg["source"] == "uncertainty":
         if "unc_score" not in scores.columns:
             raise SystemExit("hard_scores.csv has no unc_score — rerun the mine step with the current code.")
-        new = scores.sort_values("unc_score", ascending=False)["name"].head(n_new).tolist()
+        new = _select_ranked(scores, "unc_score", n_new, cfg, quotas=quotas)
     elif ecfg["source"] == "random":
         new = rng.choice(scores["name"].to_numpy(), size=n_new, replace=False).tolist()
     elif ecfg["source"] == "none":

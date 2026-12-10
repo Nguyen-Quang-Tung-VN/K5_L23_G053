@@ -32,7 +32,14 @@ def read_winner(paths: Paths, rnd: int) -> dict:
 
 
 def init_weights(paths: Paths, rnd: int) -> Path:
-    return paths.baseline_weights() if rnd == 1 else Path(read_winner(paths, rnd - 1)["weights"])
+    if rnd == 1:
+        return paths.baseline_weights()
+    w = read_winner(paths, rnd - 1)
+    p = Path(w["weights"])
+    if p.exists():
+        return p
+    fallback = finetune.exp_weights(paths, rnd - 1, w["exp"])
+    return fallback if fallback.exists() else p
 
 
 def used_images(paths: Paths, rnd: int) -> set[str]:
@@ -80,6 +87,7 @@ def main():
     ap.add_argument("--batch", type=int, help="override finetune.batch (T4 / CUDA OOM -> 16); ignored by --resume")
     ap.add_argument("--chunk", type=int, help="override eval.chunk = images per predict call in mine/eval "
                                               "(T4 / low RAM -> 200)")
+    ap.add_argument("--workers", type=int, help="override finetune.workers (Windows low pagefile -> 0)")
     a = ap.parse_args()
 
     cfg = load_config(a.config)
@@ -87,6 +95,8 @@ def main():
         cfg["finetune"]["batch"] = a.batch
     if a.chunk:
         cfg["eval"]["chunk"] = a.chunk
+    if a.workers is not None:
+        cfg["finetune"]["workers"] = a.workers
     paths = Paths(cfg)
     rnd = a.round
     steps = [s.strip() for s in a.steps.split(",")]

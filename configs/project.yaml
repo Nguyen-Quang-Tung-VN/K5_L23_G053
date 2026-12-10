@@ -96,6 +96,9 @@ mining:
   normalize: sqrt_gt     # none | sqrt_gt  (chống thiên vị ảnh đông vật thể)
   review_top_n: 200      # số ảnh top render ra để người kiểm tra nhãn nhiễu
   unc_conf_min: 0.10     # E5: điểm bất định KHÔNG cần nhãn, tính từ prediction có conf >= ngưỡng này
+  fp_noise_conf: 0.55    # Workshop 10: top-10% fp_bg tự tin cao (nghi thiếu GT) bị loại khỏi phạt ở hard_score_clean
+  fp_weight_clean: 0.25  # giảm trọng số FP còn lại để ưu tiên lỗi thật (FN, nhầm class, lệch box)
+  fp_cap: 0.50           # trần trọng số FP mỗi ảnh khi tính hard_score_clean
 
 # ---------------------------------------------------------------------
 # 4. Fine-tune + ma trận thí nghiệm
@@ -124,11 +127,14 @@ experiments:           # n_new = ảnh MỚI từ pool (tốn nhãn) ; n_easy = 
   E3_mix70:   {source: hard,   n_new: 2800, n_easy: 1200}  # phương pháp 2: trộn 70:30
   E4_mix50:   {source: hard,   n_new: 2000, n_easy: 2000}  # ablation tỷ lệ trộn 50:50
   E5_uncertainty: {source: uncertainty, n_new: 2800, n_easy: 1200}  # như E3 nhưng chọn ảnh KHÔNG cần nhãn
+  # Cách B (Vòng 2 ablation chuẩn Workshop 09 Slide 13 + Workshop 10 Slide 21/23):
+  #   lọc phạt fp_bg tự tin cao (>=0.55), giảm trần FP, kết hợp slice quota vào 3 nhóm yếu (has_rare, rain_snow, night)
+  E2_r2_clean_strat: {source: hard_clean, n_new: 4000, n_easy: 0, stratified_quotas: {has_rare: 0.30, rain_snow: 0.22, night: 0.38}}
 # control: true = không bao giờ được chọn làm winner (vẫn hiện trong bảng so sánh)
 
 rounds:
   1: {experiments: [E0_continue, E1_random, E2_hard100, E3_mix70, E4_mix50, E5_uncertainty]}
-  2: {experiments: [auto]}   # auto = lặp lại cấu hình thắng của vòng trước, khởi tạo từ model thắng
+  2: {experiments: [E2_hard100, E2_r2_clean_strat]}   # so sánh Vòng 2 chuẩn nhóm vs nhánh lọc nhiễu + quota đêm
 
 winner_metric: mAP           # mAP | mAP50 | ...
 winner_slice: all            # all | test_hard | night | ...
@@ -136,8 +142,8 @@ winner_slice: all            # all | test_hard | night | ...
 # Khoảng tin cậy: paired bootstrap theo ảnh trên D_test (python -m pipeline.significance --round 1)
 significance:
   n_boot: 500                # số lần lấy mẫu lại (CPU; giảm --n-boot 200 nếu vội)
-  reference: [E1_random, E0_continue, baseline]   # so mỗi thí nghiệm với các mốc này
-  slices: [all, test_hard]   # thêm night, rain_snow, has_rare nếu dư thời gian (mỗi slice ~ cùng thời gian)
+  reference: [E1_random, E0_continue, baseline, E2_hard100]   # so sánh với đối chứng + E2 chuẩn khi chạy R2 Cách B
+  slices: [all, test_hard, test_normal]   # đủ 3 cửa Release Gate: overall, hard, regression suite (normal)
 
 # ---------------------------------------------------------------------
 # 5. Đánh giá
