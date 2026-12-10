@@ -161,7 +161,7 @@ def make_suspected_noise_grid_and_cvat(cfg, paths: Paths, out_fig: Path):
             row1 = np.hstack(tiles[:3])
             row2 = np.hstack(tiles[3:6])
             title = np.full((44, tw * 3, 3), (15, 23, 42), dtype=np.uint8)
-            cv2.putText(title, "SUSPECTED MISSING GT (Workshop 10 Slide 23: fp_bg conf >= 0.80, IoU < 0.10)  |  Do = Model tu tin   Xanh = GT goc",
+            cv2.putText(title, "SUSPECTED MISSING GT (fp_bg conf >= 0.80, IoU < 0.10)  |  Do = Model tu tin   Xanh = GT goc",
                         (14, 29), cv2.FONT_HERSHEY_SIMPLEX, 0.62, (120, 140, 255), 2, cv2.LINE_AA)
             grid = np.vstack([title, row1, row2])
             for dst in (out_fig / "12_suspected_noise_grid.jpg", diag_dir / "suspected_noise_grid.jpg"):

@@ -118,7 +118,7 @@ def fig_07_weak_slice_heatmap(diag_dir: Path, out: Path):
     ax2.set_title(f"Điều kiện × Thuộc tính — Recall@0.30 ({best_lbl}, ▼ = weak slice)")
     fig.colorbar(im2, ax=ax2, shrink=0.85, label="Recall (%)")
 
-    fig.suptitle("Ma trận điểm yếu thực tế trên BDD100K D_test (Workshop 09)", x=0.01, ha="left", fontweight="bold")
+    fig.suptitle("Ma trận điểm yếu thực tế trên BDD100K D_test", x=0.01, ha="left", fontweight="bold")
     save(fig, out, "07_weak_slice_heatmap.png")
 
 
@@ -178,7 +178,7 @@ def fig_08_confusion_and_tide(diag_dir: Path, out: Path):
                  va="center", fontsize=8.5, color=TEXT)
     ax2.set_xlim(0, max(tide["delta_mAP_pts"]) * 1.38)
 
-    fig.suptitle("Chẩn đoán lỗi chuyên sâu trên BDD100K (Workshop 10)", x=0.01, ha="left", fontweight="bold")
+    fig.suptitle("Chẩn đoán lỗi chuyên sâu trên BDD100K", x=0.01, ha="left", fontweight="bold")
     save(fig, out, "08_confusion_and_tide.png")
 
 
@@ -287,7 +287,7 @@ def fig_10_noise_audit_and_rescued(diag_dir: Path, out: Path):
         ax1.set_xlim(0, 100)
         ax1.set_ylim(-0.62, 0.55)
         ax1.axis("off")
-        ax1.set_title("Audit thủ công Top-200 ảnh khó nhất Vòng 1 (chuẩn Workshop 10 Slide 21)", pad=6)
+        ax1.set_title("Audit thủ công Top-200 ảnh khó nhất Vòng 1", pad=6)
 
     # Bottom: Object-level Rescued FN->TP, FP Eliminated, and Net VRU Rescued
     if resc_f.exists():

@@ -344,11 +344,11 @@ with tab1:
     ])
     st.dataframe(split_tbl, width="stretch", hide_index=True)
     st.info(
-        "**Chống rò rỉ chuẩn Workshop 09 Slide 17:** Mỗi ảnh BDD100K trích đúng 1 frame/video độc lập; "
+        "**Chống rò rỉ dữ liệu theo video session:** Mỗi ảnh BDD100K trích đúng 1 frame/video độc lập; "
         "`D_base ∩ D_pool ∩ D_dev ∩ D_test = ∅` (tổng trùng = **0**), độ lệch phân tầng `timeofday × weather` tối đa **0.03 điểm %**."
     )
 
-    st.subheader("Ma trận điểm yếu 2D thực tế trên BDD100K D_test (Workshop 09 Slides 5 & 9)")
+    st.subheader("Ma trận điểm yếu 2D thực tế trên BDD100K D_test")
     tw_df = load_diag_csv("timeofday_weather_matrix.csv")
     ca_df = load_diag_csv("condition_attribute_matrix.csv")
     if not tw_df.empty and not ca_df.empty:
@@ -383,7 +383,7 @@ with tab1:
             fig_ca.update_layout(title=f"Điều kiện × Thuộc tính — Recall@0.30 ({sel_m}, ▼ = weak)", height=360, margin=dict(t=45, b=20, l=20, r=20))
             st.plotly_chart(fig_ca, width="stretch")
 
-    st.subheader("Chẩn đoán nguyên nhân: Recall theo Slice vs. % trong tập train (Workshop 10 Slide 17)")
+    st.subheader("Chẩn đoán nguyên nhân: Recall theo Slice vs. % trong tập train")
     rvs = load_diag_csv("recall_vs_train_share.csv")
     if not rvs.empty:
         dim_pick = st.multiselect("Lọc chiều phân tích:", sorted(rvs["dim"].unique()), default=["size", "occluded", "timeofday", "class"])
@@ -392,7 +392,7 @@ with tab1:
 
 # ============================================================================= TAB 2
 with tab2:
-    st.subheader("Audit thủ công Top-200 ảnh khó nhất: Lỗi dữ liệu hay Lỗi model? (Workshop 10 Slide 21)")
+    st.subheader("Audit thủ công Top-200 ảnh khó nhất: Lỗi dữ liệu hay Lỗi model?")
     if audit_meta and audit_meta.get("buckets"):
         buckets = audit_meta["buckets"]
         bcols = ["#0d9488", "#6366f1", "#f97316", "#64748b"]
@@ -419,7 +419,7 @@ with tab2:
 
     col_cm, col_tide = st.columns([1.25, 0.95])
     with col_cm:
-        st.subheader("Confusion Matrix + cột Miss (Workshop 10 Slide 16)")
+        st.subheader("Confusion Matrix + cột Miss")
         cm_files = sorted((paths.runs / "diagnostics").glob("confusion_matrix_*.csv"))
         if cm_files:
             cm_labels = [f.stem.replace("confusion_matrix_", "") for f in cm_files]
@@ -439,7 +439,7 @@ with tab2:
             st.caption("Ghi chú: Ẩn hàng `train` (chỉ có 15 box trên D_test) khỏi heatmap để dễ quan sát 9 class chính.")
 
     with col_tide:
-        st.subheader("TIDE Oracle ΔmAP — Baseline (Workshop 10 Slide 15)")
+        st.subheader("TIDE Oracle ΔmAP — Baseline")
         tide_df = load_diag_csv("tide_oracle_baseline.csv")
         if not tide_df.empty:
             fig_tide = px.bar(
@@ -507,7 +507,7 @@ with tab2:
         top_imgs = hc_sub.groupby("name").size().sort_values(ascending=False).head(top_k_xml).index.tolist()
         st.caption(
             f"Tìm thấy **{len(hc_sub):,}** box `fp_bg` có `conf ≥ {min_c:.2f}` trên **{hc_sub['name'].nunique():,}** ảnh `D_pool` "
-            "(ứng viên ưu tiên hàng đầu cho bước QA/Relabel theo Workshop 10 Slide 23)."
+            "(ứng viên ưu tiên hàng đầu cho bước QA/Relabel nhãn thiếu)."
         )
         if c_dl.button("📦 Tạo file CVAT 1.1 XML cho Top ảnh nghi thiếu nhãn"):
             _, pool_boxes = load_split(paths, "pool")
@@ -646,7 +646,7 @@ with tab3:
 
     eb_df = load_diag_csv("error_breakdown_comparison.csv")
     if not eb_df.empty:
-        with st.expander("Bảng so sánh 5 loại lỗi & FP / ảnh (Workshop 09 Slide 18)"):
+        with st.expander("Bảng so sánh 5 loại lỗi & FP / ảnh"):
             st.dataframe(eb_df, width="stretch", hide_index=True)
 
     st.subheader("Bộ biểu đồ & ảnh ghép báo cáo chuẩn Slide (01–12)")
