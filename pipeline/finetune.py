@@ -28,8 +28,9 @@ def run(cfg: dict, rnd: int, exp: str, init_weights, resume: bool = False, **ove
                 optimizer=f["optimizer"], lr0=f["lr0"], lrf=f["lrf"], warmup_epochs=f["warmup_epochs"],
                 close_mosaic=f["close_mosaic"], patience=f["patience"], workers=f["workers"],
                 seed=cfg["seed"], project=str(exp_dir), name="train", exist_ok=True)
-    if f.get("freeze") is not None:
-        args["freeze"] = f["freeze"]
+    for opt_k in ("freeze", "warmup_bias_lr", "cos_lr", "mosaic"):
+        if f.get(opt_k) is not None:
+            args[opt_k] = f[opt_k]
     args.update(overrides)
     YOLO(str(init_weights)).train(**args)
     w = exp_weights(paths, rnd, exp)

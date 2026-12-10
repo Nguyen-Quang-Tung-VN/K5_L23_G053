@@ -109,6 +109,9 @@ finetune:
   lr0: 0.001           # ~1/10 lr khi train từ đầu
   lrf: 0.1
   warmup_epochs: 1
+  warmup_bias_lr: null # đặt 0.0 cho V2 chống sốc đầu phân loại (mặc định null giữ nguyên chuẩn Ultralytics của Vòng 1)
+  cos_lr: null         # đặt true cho V2 cosine schedule mượt hơn
+  mosaic: null         # đặt 0.4 + close_mosaic: 15 cho V2 để bảo vệ vật nhỏ <32x32 px
   close_mosaic: 3
   freeze: null         # 10 = freeze backbone (ablation)
   imgsz: 640

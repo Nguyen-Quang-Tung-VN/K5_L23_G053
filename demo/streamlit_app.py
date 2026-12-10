@@ -495,6 +495,9 @@ with tab2:
 
     st.divider()
     st.subheader("Bộ lọc ứng viên thiếu nhãn chi phí thấp (FP conf ≥ 0.80) & Xuất CVAT 1.1 XML")
+    noise_grid = ROOT / "reports" / "figures" / "12_suspected_noise_grid.jpg"
+    if noise_grid.exists():
+        st.image(str(noise_grid), caption="Lưới 6 ca nghi ngờ thiếu nhãn GT tự tin cao nhất (fp_bg conf ≥ 0.80, IoU < 0.10)", width="stretch")
     hc_df = load_diag_csv("highconf_fp_candidates.csv")
     if not hc_df.empty:
         c_sl, c_n, c_dl = st.columns([1.2, 1.0, 1.2])
@@ -595,6 +598,18 @@ with tab3:
                 fig_vru.update_layout(height=420)
                 st.plotly_chart(fig_vru, width="stretch")
 
+    dev_gate = load_diag_csv("dev_validation_gate.csv")
+    if not dev_gate.empty:
+        st.subheader("Validation Gate kiểm tra chéo trên D_dev (2.000 ảnh — chống rò rỉ D_test)")
+        st.dataframe(
+            dev_gate.rename(columns={
+                "rank_dev": "Hạng D_dev", "label": "Model", "dev_mAP": "D_dev mAP (%)",
+                "dev_mAP50": "D_dev mAP50 (%)", "test_mAP": "D_test mAP (%)",
+                "test_mAP50": "D_test mAP50 (%)", "rank_test": "Hạng D_test", "top1_agree": "Khớp Top-1 ✔",
+            })[["Hạng D_dev", "Model", "D_dev mAP (%)", "D_dev mAP50 (%)", "D_test mAP (%)", "Hạng D_test", "Khớp Top-1 ✔"]],
+            width="stretch", hide_index=True,
+        )
+
     st.subheader("Kiểm định thống kê Paired Bootstrap 95% CI")
     bc1, bc2 = st.columns(2)
     ci_r1 = paths.round_dir(1) / "significance" / "bootstrap_ci.csv"
@@ -634,8 +649,8 @@ with tab3:
         with st.expander("Bảng so sánh 5 loại lỗi & FP / ảnh (Workshop 09 Slide 18)"):
             st.dataframe(eb_df, width="stretch", hide_index=True)
 
-    st.subheader("Bộ biểu đồ báo cáo chuẩn Slide (01–10)")
-    figs = sorted((ROOT / "reports" / "figures").glob("*.png"))
+    st.subheader("Bộ biểu đồ & ảnh ghép báo cáo chuẩn Slide (01–12)")
+    figs = sorted(list((ROOT / "reports" / "figures").glob("*.png")) + list((ROOT / "reports" / "figures").glob("*.jpg")))
     if figs:
         for i in range(0, len(figs), 2):
             fcols = st.columns(2)
